@@ -335,22 +335,76 @@
 
       /* stok */
       .stock-list{ border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); margin-top:12px; padding:0 16px; }
-      .stock-item{ display:flex; align-items:center; gap:8px; padding:9px 0; border-top:1px solid var(--border); }
-      .stock-item:first-child{ border-top:0; }
-      .stock-item .nm{ flex:1; min-width:0; font-size:.92rem; font-weight:500; }
+      .stock-head{
+        display:none; padding:10px 0 2px; font-size:.72rem; font-weight:700; letter-spacing:.04em;
+        text-transform:uppercase; color:var(--dim);
+      }
+      @media (min-width:760px){
+        .stock-head{ display:grid; grid-template-columns:1fr 168px 168px 72px; gap:8px; align-items:center; }
+        .stock-head span:nth-child(2), .stock-head span:nth-child(3){ text-align:center; }
+        .stock-head span:nth-child(4){ text-align:center; }
+      }
+      .stock-item{ display:flex; flex-direction:column; gap:8px; padding:12px 0; border-top:1px solid var(--border); }
+      .stock-item:first-of-type{ border-top:0; }
+      @media (min-width:760px){
+        .stock-item{ display:grid; grid-template-columns:1fr 168px 168px 72px; align-items:center; gap:8px; padding:10px 0; }
+      }
+      .stock-item .nm{ min-width:0; font-size:.94rem; font-weight:600; }
+      .stock-fields{ display:grid; grid-template-columns:1fr 1fr 64px; gap:8px; align-items:end; }
+      @media (min-width:760px){ .stock-fields{ display:contents; } }
+      .stock-field{ min-width:0; }
+      .stock-field .flabel{ display:block; font-size:.7rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); margin-bottom:4px; text-align:center; }
+      @media (min-width:760px){ .stock-field .flabel{ display:none; } }
+      .stepper{ display:flex; align-items:center; gap:4px; justify-content:center; }
       .stepper-btn{
         flex-shrink:0; border:1px solid var(--border); background:var(--surface); color:var(--text);
-        border-radius:var(--radius); font-size:1rem; font-weight:700; padding:6px 13px; cursor:pointer; min-height:38px;
+        border-radius:var(--radius); font-size:1rem; font-weight:700; padding:6px 10px; cursor:pointer; min-height:38px; min-width:36px;
       }
-      .stock-item input{ width:64px; flex-shrink:0; text-align:center; font-weight:600; min-height:38px; }
+      .stock-item input{ width:52px; flex-shrink:0; text-align:center; font-weight:600; min-height:38px; padding:6px 4px; }
+      @media (max-width:759px){
+        .stock-fields{ grid-template-columns:1fr 1fr 56px; gap:6px; }
+        .stepper{ gap:3px; }
+        .stepper-btn{ min-width:30px; padding:6px 5px; }
+        .stock-item input{ width:38px; }
+        .stock-list{ padding:0 10px; }
+      }
+      @media (min-width:760px){ .stock-item input{ width:56px; } }
+      .stock-sisa{ text-align:center; }
+      .stock-sisa .flabel{ display:block; font-size:.7rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); margin-bottom:4px; }
+      @media (min-width:760px){ .stock-sisa .flabel{ display:none; } }
+      .stock-sisa .sisa-box{
+        display:flex; align-items:center; justify-content:center; min-height:38px; padding:6px 6px;
+        border:1px solid var(--border); border-radius:var(--radius); background:var(--surface-alt);
+        font-weight:800; font-variant-numeric:tabular-nums; font-size:1rem; color:var(--accent);
+      }
+      .stock-sisa .sisa-box.neg{ color:var(--red); border-color:var(--red); }
+      .stock-sisa .sisa-box.zero{ color:var(--dim); font-weight:600; }
+      .stock-totals{
+        display:flex; flex-wrap:wrap; gap:6px 18px; justify-content:flex-end; text-align:right;
+        font-size:.9rem; color:var(--dim); margin-top:10px;
+      }
+      .stock-totals b{ color:var(--text); font-variant-numeric:tabular-nums; }
+      .stock-totals b.sisa-b{ color:var(--accent); }
       .stock-day{ border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); padding:14px; margin-bottom:12px; }
       .stock-day h3{ margin:0; font-size:1rem; }
-      .stock-day .items{ display:grid; grid-template-columns:1fr; gap:2px 20px; border-top:1px solid var(--border); margin-top:12px; padding-top:10px; font-size:.9rem; }
-      @media (min-width:420px){ .stock-day .items{ grid-template-columns:1fr 1fr; } }
-      .stock-day .items div{ display:flex; justify-content:space-between; gap:8px; }
-      .stock-day .items dt{ color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-      .stock-day .items dd{ margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+      .stock-day .sday-head{
+        display:grid; grid-template-columns:1fr 52px 52px 52px; gap:6px; padding:10px 0 6px; margin-top:12px;
+        border-top:1px solid var(--border); font-size:.7rem; font-weight:700; letter-spacing:.04em;
+        text-transform:uppercase; color:var(--dim); text-align:right;
+      }
+      .stock-day .sday-head span:first-child{ text-align:left; }
+      .stock-day .items{ display:block; font-size:.9rem; }
+      .stock-day .items .srow{ display:grid; grid-template-columns:1fr 52px 52px 52px; gap:6px; padding:5px 0; border-top:1px solid var(--border); align-items:baseline; }
+      .stock-day .items .srow:first-child{ border-top:0; }
+      .stock-day .items dt{ color:var(--text); font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+      .stock-day .items dd{ margin:0; font-weight:500; font-variant-numeric:tabular-nums; text-align:right; color:var(--dim); }
+      .stock-day .items dd.sisa{ font-weight:800; color:var(--accent); }
       .stock-day .items dd.zero{ color:var(--dim); font-weight:400; }
+      .stock-day .items dd.sisa.zero{ color:var(--dim); font-weight:600; }
+      .stock-day .stotal{ display:grid; grid-template-columns:1fr 52px 52px 52px; gap:6px; padding:8px 0 2px; margin-top:4px; border-top:2px solid var(--border); font-size:.88rem; font-weight:700; }
+      .stock-day .stotal span{ text-align:right; font-variant-numeric:tabular-nums; }
+      .stock-day .stotal span:first-child{ text-align:left; }
+      .stock-day .stotal .sisa{ color:var(--accent); }
 
       /* karyawan */
       .emp-switch{
@@ -651,9 +705,13 @@
 
             <section class="form-sec" style="margin-top:22px">
               <h2 class="sec-title">Daftar Stok Harian</h2>
-              <p class="dim small" style="margin:6px 0 0">Isi jumlah stok tiap menu untuk hari ini.</p>
+              <p class="dim small" style="margin:6px 0 0">Isi <b>Stok Awal</b> dan <b>Terjual</b> tiap menu untuk closingan hari ini. <b>Sisa</b> dihitung otomatis: Stok Awal − Terjual.</p>
               <div class="stock-list" id="stockList"></div>
-              <p class="right-note">Total semua stok: <b id="stokTotal">0</b></p>
+              <div class="stock-totals" aria-live="polite">
+                <span>Total Stok Awal: <b id="stokTotalAwal">0</b></span>
+                <span>Total Terjual: <b id="stokTotalJual">0</b></span>
+                <span>Total Sisa: <b class="sisa-b" id="stokTotal">0</b></span>
+              </div>
               <p class="err-text hidden" id="stokErr" role="alert"></p>
               <p class="ok-text hidden" id="stokOk"></p>
               <button type="button" class="btn primary block" id="btnSimpanStok" style="margin-top:12px">Simpan Stok Hari Ini</button>
@@ -883,6 +941,25 @@
         { key: "mie_rebus", label: "Mie Rebus" },
         { key: "ayam_katsu", label: "Ayam Katsu" }
       ];
+      /* stok helpers — data lama berupa angka (stok awal), data baru berupa {awal, terjual, sisa} */
+      function stockAwal(entry, key) {
+        var v = entry ? entry[key] : undefined;
+        if (v && typeof v === "object") return Number(v.awal) || 0;
+        return Number(v) || 0;
+      }
+      function stockTerjual(entry, key) {
+        var v = entry ? entry[key] : undefined;
+        if (v && typeof v === "object") return Number(v.terjual) || 0;
+        return 0;
+      }
+      function stockSisa(entry, key) {
+        var v = entry ? entry[key] : undefined;
+        if (v && typeof v === "object") {
+          if (v.sisa != null && v.sisa !== "") return Number(v.sisa) || 0;
+          return (Number(v.awal) || 0) - (Number(v.terjual) || 0);
+        }
+        return Number(v) || 0;
+      }
       var EMPLOYEES = [
         { key: "febi_kim", label: "Febi kim" },
         { key: "decol", label: "decol" },
@@ -1604,8 +1681,76 @@
       });
 
       /* ---------- stok ---------- */
-      var stockDraft = {};
+      var stockDraft = {}; // key -> {awal, terjual}
       var stokFormDate = "";
+      function draftSisa(key) { var d = stockDraft[key] || { awal: 0, terjual: 0 }; return (d.awal || 0) - (d.terjual || 0); }
+      function makeStepper(it, field, labelText) {
+        var wrap = document.createElement("div");
+        wrap.className = "stock-field";
+        var lab = document.createElement("span");
+        lab.className = "flabel"; lab.textContent = labelText;
+        wrap.appendChild(lab);
+        var stepper = document.createElement("div");
+        stepper.className = "stepper";
+        var minus = document.createElement("button");
+        minus.type = "button"; minus.className = "stepper-btn"; minus.textContent = "−";
+        minus.setAttribute("aria-label", "Kurangi " + labelText.toLowerCase() + " " + it.label);
+        var inp = document.createElement("input");
+        inp.type = "text"; inp.setAttribute("inputmode", "numeric"); inp.setAttribute("autocomplete", "off");
+        inp.placeholder = "0"; inp.id = "stok-" + field + "-" + it.key;
+        inp.setAttribute("aria-label", labelText + " " + it.label);
+        inp.value = stockDraft[it.key][field] ? groupDigits(String(stockDraft[it.key][field])) : "";
+        var plus = document.createElement("button");
+        plus.type = "button"; plus.className = "stepper-btn"; plus.textContent = "+";
+        plus.setAttribute("aria-label", "Tambah " + labelText.toLowerCase() + " " + it.label);
+        function clamp() {
+          if (stockDraft[it.key].terjual > stockDraft[it.key].awal) stockDraft[it.key].terjual = stockDraft[it.key].awal;
+          if (stockDraft[it.key].awal < 0) stockDraft[it.key].awal = 0;
+          if (stockDraft[it.key].terjual < 0) stockDraft[it.key].terjual = 0;
+        }
+        function syncAll() {
+          clamp();
+          // refresh both inputs + sisa in this row
+          var aInp = document.getElementById("stok-awal-" + it.key);
+          var jInp = document.getElementById("stok-terjual-" + it.key);
+          if (aInp && document.activeElement !== aInp) aInp.value = stockDraft[it.key].awal ? groupDigits(String(stockDraft[it.key].awal)) : "";
+          if (jInp && document.activeElement !== jInp) jInp.value = stockDraft[it.key].terjual ? groupDigits(String(stockDraft[it.key].terjual)) : "";
+          var sisaEl = document.getElementById("stok-sisa-" + it.key);
+          if (sisaEl) {
+            var s = draftSisa(it.key);
+            sisaEl.textContent = groupDigits(String(s));
+            sisaEl.classList.toggle("neg", s < 0);
+            sisaEl.classList.toggle("zero", s === 0);
+          }
+          updateStockTotal();
+        }
+        wrap._sync = syncAll;
+        minus.addEventListener("click", function () { stockDraft[it.key][field] = Math.max(0, stockDraft[it.key][field] - 1); syncAll(); });
+        plus.addEventListener("click", function () { stockDraft[it.key][field] += 1; syncAll(); });
+        inp.addEventListener("input", function () {
+          var d = inp.value.replace(/\D/g, "").slice(0, 6);
+          stockDraft[it.key][field] = d === "" ? 0 : parseInt(d, 10);
+          inp.value = d === "" ? "" : groupDigits(d);
+          // update sisa + totals without overwriting the field being typed
+          clamp();
+          var sisaEl = document.getElementById("stok-sisa-" + it.key);
+          if (sisaEl) {
+            var s = draftSisa(it.key);
+            sisaEl.textContent = groupDigits(String(s));
+            sisaEl.classList.toggle("neg", s < 0);
+            sisaEl.classList.toggle("zero", s === 0);
+          }
+          var other = document.getElementById(field === "awal" ? "stok-terjual-" + it.key : "stok-awal-" + it.key);
+          if (other) {
+            var ov = field === "awal" ? stockDraft[it.key].terjual : stockDraft[it.key].awal;
+            if (document.activeElement !== other) other.value = ov ? groupDigits(String(ov)) : "";
+          }
+          updateStockTotal();
+        });
+        stepper.appendChild(minus); stepper.appendChild(inp); stepper.appendChild(plus);
+        wrap.appendChild(stepper);
+        return wrap;
+      }
       function renderStokForm(force) {
         $("#stTanggal").value = selectedDate;
         var has0 = !!stocks[selectedDate];
@@ -1615,44 +1760,55 @@
         stokFormDate = selectedDate;
         var existing = stocks[selectedDate] || {};
         stockDraft = {};
-        STOCK_ITEMS.forEach(function (it) { stockDraft[it.key] = Number(existing[it.key]) || 0; });
+        STOCK_ITEMS.forEach(function (it) {
+          stockDraft[it.key] = { awal: stockAwal(existing, it.key), terjual: stockTerjual(existing, it.key) };
+          if (stockDraft[it.key].terjual > stockDraft[it.key].awal) stockDraft[it.key].terjual = stockDraft[it.key].awal;
+        });
         var list = $("#stockList");
         list.innerHTML = "";
+        var head = document.createElement("div");
+        head.className = "stock-head";
+        head.innerHTML = "<span>Menu</span><span>Stok Awal</span><span>Terjual</span><span>Sisa</span>";
+        list.appendChild(head);
         STOCK_ITEMS.forEach(function (it) {
           var row = document.createElement("div");
           row.className = "stock-item";
           var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = it.label;
-          var minus = document.createElement("button");
-          minus.type = "button"; minus.className = "stepper-btn"; minus.textContent = "−";
-          minus.setAttribute("aria-label", "Kurangi stok " + it.label);
-          var inp = document.createElement("input");
-          inp.type = "text"; inp.setAttribute("inputmode", "numeric"); inp.setAttribute("autocomplete", "off");
-          inp.placeholder = "0"; inp.id = "stok-" + it.key; inp.setAttribute("aria-label", "Stok " + it.label);
-          inp.value = stockDraft[it.key] ? groupDigits(String(stockDraft[it.key])) : "";
-          var plus = document.createElement("button");
-          plus.type = "button"; plus.className = "stepper-btn"; plus.textContent = "+";
-          plus.setAttribute("aria-label", "Tambah stok " + it.label);
-          function sync() { inp.value = stockDraft[it.key] ? groupDigits(String(stockDraft[it.key])) : ""; updateStockTotal(); }
-          minus.addEventListener("click", function () { stockDraft[it.key] = Math.max(0, stockDraft[it.key] - 1); sync(); });
-          plus.addEventListener("click", function () { stockDraft[it.key] += 1; sync(); });
-          inp.addEventListener("input", function () {
-            var d = inp.value.replace(/\D/g, "").slice(0, 6);
-            stockDraft[it.key] = d === "" ? 0 : parseInt(d, 10);
-            inp.value = d === "" ? "" : groupDigits(d);
-            updateStockTotal();
-          });
-          row.appendChild(nm); row.appendChild(minus); row.appendChild(inp); row.appendChild(plus);
+          row.appendChild(nm);
+          var fields = document.createElement("div");
+          fields.className = "stock-fields";
+          fields.appendChild(makeStepper(it, "awal", "Stok Awal"));
+          fields.appendChild(makeStepper(it, "terjual", "Terjual"));
+          var sisaWrap = document.createElement("div");
+          sisaWrap.className = "stock-sisa";
+          var sLab = document.createElement("span"); sLab.className = "flabel"; sLab.textContent = "Sisa";
+          var sBox = document.createElement("div");
+          sBox.className = "sisa-box" + (draftSisa(it.key) === 0 ? " zero" : "");
+          sBox.id = "stok-sisa-" + it.key;
+          sBox.setAttribute("aria-label", "Sisa stok " + it.label);
+          sBox.textContent = groupDigits(String(draftSisa(it.key)));
+          sisaWrap.appendChild(sLab); sisaWrap.appendChild(sBox);
+          fields.appendChild(sisaWrap);
+          row.appendChild(fields);
           list.appendChild(row);
         });
         updateStockTotal();
       }
       function updateStockTotal() {
-        var t = STOCK_ITEMS.reduce(function (a, it) { return a + (stockDraft[it.key] || 0); }, 0);
-        $("#stokTotal").textContent = groupDigits(String(t));
+        var tA = 0, tJ = 0;
+        STOCK_ITEMS.forEach(function (it) { var d = stockDraft[it.key] || { awal: 0, terjual: 0 }; tA += d.awal || 0; tJ += d.terjual || 0; });
+        var elA = $("#stokTotalAwal"), elJ = $("#stokTotalJual"), elS = $("#stokTotal");
+        if (elA) elA.textContent = groupDigits(String(tA));
+        if (elJ) elJ.textContent = groupDigits(String(tJ));
+        if (elS) elS.textContent = groupDigits(String(tA - tJ));
       }
       $("#btnSimpanStok").addEventListener("click", function () {
         var entry = {};
-        STOCK_ITEMS.forEach(function (it) { entry[it.key] = stockDraft[it.key] || 0; });
+        STOCK_ITEMS.forEach(function (it) {
+          var d = stockDraft[it.key] || { awal: 0, terjual: 0 };
+          var awal = d.awal || 0, terjual = Math.min(d.terjual || 0, awal);
+          entry[it.key] = { awal: awal, terjual: terjual, sisa: awal - terjual };
+        });
         var btn = $("#btnSimpanStok");
         btn.disabled = true; btn.textContent = "Menyimpan…";
         db.ref("stocks/" + selectedDate).set(entry).then(function () {
@@ -1679,14 +1835,21 @@
         var html = '<button type="button" class="btn block" id="btnDlStok">Download Gambar Stok · ' + monthLabel(month) + "</button>";
         days.slice().reverse().forEach(function (d) {
           var e = stocks[d];
+          var totA = 0, totJ = 0, totS = 0;
+          STOCK_ITEMS.forEach(function (it) { totA += stockAwal(e, it.key); totJ += stockTerjual(e, it.key); totS += stockSisa(e, it.key); });
           html += '<article class="stock-day" style="margin-top:12px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
             "<h3>" + fmtDateShort(d) + '</h3><button type="button" class="btn" data-stock-open="' + d + '" style="min-height:36px;padding:6px 14px">Buka</button></div>' +
+            '<div class="sday-head" aria-hidden="true"><span>Menu</span><span>Awal</span><span>Terjual</span><span>Sisa</span></div>' +
             '<dl class="items">';
           STOCK_ITEMS.forEach(function (it) {
-            var q = Number(e[it.key]) || 0;
-            html += "<div><dt>" + it.label + '</dt><dd class="' + (q > 0 ? "" : "zero") + '">' + groupDigits(String(q)) + "</dd></div>";
+            var a = stockAwal(e, it.key), j = stockTerjual(e, it.key), s = stockSisa(e, it.key);
+            html += '<div class="srow"><dt>' + esc(it.label) + '</dt>' +
+              '<dd class="' + (a > 0 ? "" : "zero") + '">' + groupDigits(String(a)) + "</dd>" +
+              '<dd class="' + (j > 0 ? "" : "zero") + '">' + groupDigits(String(j)) + "</dd>" +
+              '<dd class="sisa' + (s > 0 ? "" : " zero") + '">' + groupDigits(String(s)) + "</dd></div>";
           });
-          html += '</dl><div class="card-actions" style="border-top:1px solid var(--border);margin-top:12px;padding-top:8px;text-align:right">' +
+          html += '</dl><div class="stotal"><span>Total</span><span>' + groupDigits(String(totA)) + "</span><span>" + groupDigits(String(totJ)) + '</span><span class="sisa">' + groupDigits(String(totS)) + "</span></div>" +
+            '<div class="card-actions" style="border-top:1px solid var(--border);margin-top:12px;padding-top:8px;text-align:right">' +
             '<button type="button" class="link-btn danger" data-stock-del="' + d + '">Hapus stok</button></div></article>';
         });
         body.innerHTML = html;
@@ -2082,14 +2245,13 @@
         toast("Gambar laporan diunduh.");
       }
       function downloadStockImage(daysAsc, ym) {
-        var width = 640, top = 92, dayHeadH = 30, itemRowH = 26;
-        var rowsPerDay = Math.ceil(STOCK_ITEMS.length / 2);
-        var dayGap = 16, dayBlock = dayHeadH + rowsPerDay * itemRowH + 12;
+        var width = 680, top = 92, dayHeadH = 30, colHeadH = 22, itemRowH = 25, totalH = 28;
+        var dayGap = 16, dayBlock = dayHeadH + colHeadH + STOCK_ITEMS.length * itemRowH + totalH + 10;
         var height = top + daysAsc.length * dayBlock + Math.max(0, daysAsc.length - 1) * dayGap + 34;
         var made = makeImgCanvas(width, height);
         var ctx = made.ctx;
-        imgHeader(ctx, "Stok Harian Gen Z Coffee", "Stok Harian · " + monthLabel(ym));
-        var colW = (width - 64 - 24) / 2;
+        imgHeader(ctx, "Stok Harian Gen Z Coffee", "Stok Harian · Awal − Terjual = Sisa · " + monthLabel(ym));
+        var xLabel = 32, xAwal = width - 232, xJual = width - 152, xSisa = width - 72;
         daysAsc.forEach(function (d, di) {
           var e = stocks[d];
           var y0 = top + di * (dayBlock + dayGap);
@@ -2101,17 +2263,35 @@
           ctx.font = "800 16px 'Segoe UI','Helvetica Neue',Arial,system-ui,sans-serif";
           ctx.textAlign = "left";
           ctx.fillText(fmtDateShort(d), 32, y0 + 16);
+          /* column heads */
+          var hy = y0 + dayHeadH + 14;
+          ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = IMG.dim;
+          ctx.textAlign = "left"; ctx.fillText("MENU", xLabel, hy);
+          ctx.textAlign = "right"; ctx.fillText("AWAL", xAwal + 40, hy); ctx.fillText("TERJUAL", xJual + 40, hy);
+          ctx.fillStyle = IMG.amber; ctx.fillText("SISA", xSisa + 40, hy);
+          ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(32, hy + 6); ctx.lineTo(width - 32, hy + 6); ctx.stroke();
+          var totA = 0, totJ = 0, totS = 0;
           STOCK_ITEMS.forEach(function (item, ii) {
-            var col = ii < rowsPerDay ? 0 : 1;
-            var row = ii % rowsPerDay;
-            var cx = 32 + col * (colW + 24);
-            var cy = y0 + dayHeadH + row * itemRowH + 16;
-            var qty = Number(e[item.key]) || 0;
-            ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = IMG.dim; ctx.textAlign = "left";
-            ctx.fillText(item.label, cx, cy);
-            ctx.font = "bold 15px system-ui, sans-serif"; ctx.fillStyle = qty > 0 ? IMG.text : IMG.dim; ctx.textAlign = "right";
-            ctx.fillText(String(qty), cx + colW, cy);
+            var cy = y0 + dayHeadH + colHeadH + ii * itemRowH + 16;
+            var a = stockAwal(e, item.key), j = stockTerjual(e, item.key), s = stockSisa(e, item.key);
+            totA += a; totJ += j; totS += s;
+            ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = IMG.text; ctx.textAlign = "left";
+            ctx.fillText(item.label, xLabel, cy);
+            ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = a > 0 ? IMG.text : IMG.dim; ctx.textAlign = "right";
+            ctx.fillText(String(a), xAwal + 40, cy);
+            ctx.fillStyle = j > 0 ? IMG.text : IMG.dim;
+            ctx.fillText(String(j), xJual + 40, cy);
+            ctx.font = "bold 15px system-ui, sans-serif"; ctx.fillStyle = s > 0 ? IMG.amber : IMG.dim;
+            ctx.fillText(String(s), xSisa + 40, cy);
           });
+          var ty = y0 + dayHeadH + colHeadH + STOCK_ITEMS.length * itemRowH + 18;
+          ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(32, ty - 14); ctx.lineTo(width - 32, ty - 14); ctx.stroke();
+          ctx.font = "bold 14px system-ui, sans-serif"; ctx.fillStyle = IMG.text; ctx.textAlign = "left";
+          ctx.fillText("Total", xLabel, ty);
+          ctx.textAlign = "right";
+          ctx.fillText(String(totA), xAwal + 40, ty);
+          ctx.fillText(String(totJ), xJual + 40, ty);
+          ctx.fillStyle = IMG.amber; ctx.fillText(String(totS), xSisa + 40, ty);
         });
         downloadCanvas(made.canvas, "stok-harian-" + ym + ".png");
         toast("Gambar stok diunduh.");
