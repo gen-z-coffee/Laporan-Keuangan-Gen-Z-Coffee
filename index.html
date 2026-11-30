@@ -340,17 +340,17 @@
         text-transform:uppercase; color:var(--dim);
       }
       @media (min-width:760px){
-        .stock-head{ display:grid; grid-template-columns:1fr 168px 168px 72px; gap:8px; align-items:center; }
+        .stock-head{ display:grid; grid-template-columns:1fr 168px 72px 168px; gap:8px; align-items:center; }
         .stock-head span:nth-child(2), .stock-head span:nth-child(3){ text-align:center; }
         .stock-head span:nth-child(4){ text-align:center; }
       }
       .stock-item{ display:flex; flex-direction:column; gap:8px; padding:12px 0; border-top:1px solid var(--border); }
       .stock-item:first-of-type{ border-top:0; }
       @media (min-width:760px){
-        .stock-item{ display:grid; grid-template-columns:1fr 168px 168px 72px; align-items:center; gap:8px; padding:10px 0; }
+        .stock-item{ display:grid; grid-template-columns:1fr 168px 72px 168px; align-items:center; gap:8px; padding:10px 0; }
       }
       .stock-item .nm{ min-width:0; font-size:.94rem; font-weight:600; }
-      .stock-fields{ display:grid; grid-template-columns:1fr 1fr 64px; gap:8px; align-items:end; }
+      .stock-fields{ display:grid; grid-template-columns:1fr 64px 1fr; gap:8px; align-items:end; }
       @media (min-width:760px){ .stock-fields{ display:contents; } }
       .stock-field{ min-width:0; }
       .stock-field .flabel{ display:block; font-size:.7rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); margin-bottom:4px; text-align:center; }
@@ -362,7 +362,7 @@
       }
       .stock-item input{ width:52px; flex-shrink:0; text-align:center; font-weight:600; min-height:38px; padding:6px 4px; }
       @media (max-width:759px){
-        .stock-fields{ grid-template-columns:1fr 1fr 56px; gap:6px; }
+        .stock-fields{ grid-template-columns:1fr 56px 1fr; gap:6px; }
         .stepper{ gap:3px; }
         .stepper-btn{ min-width:30px; padding:6px 5px; }
         .stock-item input{ width:38px; }
@@ -709,8 +709,8 @@
               <div class="stock-list" id="stockList"></div>
               <div class="stock-totals" aria-live="polite">
                 <span>Total Stok Awal: <b id="stokTotalAwal">0</b></span>
-                <span>Total Terjual: <b id="stokTotalJual">0</b></span>
                 <span>Total Sisa: <b class="sisa-b" id="stokTotal">0</b></span>
+                <span>Total Terjual: <b id="stokTotalJual">0</b></span>
               </div>
               <p class="err-text hidden" id="stokErr" role="alert"></p>
               <p class="ok-text hidden" id="stokOk"></p>
@@ -1768,7 +1768,7 @@
         list.innerHTML = "";
         var head = document.createElement("div");
         head.className = "stock-head";
-        head.innerHTML = "<span>Menu</span><span>Stok Awal</span><span>Terjual</span><span>Sisa</span>";
+        head.innerHTML = "<span>Menu</span><span>Stok Awal</span><span>Sisa</span><span>Terjual</span>";
         list.appendChild(head);
         STOCK_ITEMS.forEach(function (it) {
           var row = document.createElement("div");
@@ -1778,7 +1778,6 @@
           var fields = document.createElement("div");
           fields.className = "stock-fields";
           fields.appendChild(makeStepper(it, "awal", "Stok Awal"));
-          fields.appendChild(makeStepper(it, "terjual", "Terjual"));
           var sisaWrap = document.createElement("div");
           sisaWrap.className = "stock-sisa";
           var sLab = document.createElement("span"); sLab.className = "flabel"; sLab.textContent = "Sisa";
@@ -1789,6 +1788,7 @@
           sBox.textContent = groupDigits(String(draftSisa(it.key)));
           sisaWrap.appendChild(sLab); sisaWrap.appendChild(sBox);
           fields.appendChild(sisaWrap);
+          fields.appendChild(makeStepper(it, "terjual", "Terjual"));
           row.appendChild(fields);
           list.appendChild(row);
         });
@@ -1839,16 +1839,16 @@
           STOCK_ITEMS.forEach(function (it) { totA += stockAwal(e, it.key); totJ += stockTerjual(e, it.key); totS += stockSisa(e, it.key); });
           html += '<article class="stock-day" style="margin-top:12px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
             "<h3>" + fmtDateShort(d) + '</h3><button type="button" class="btn" data-stock-open="' + d + '" style="min-height:36px;padding:6px 14px">Buka</button></div>' +
-            '<div class="sday-head" aria-hidden="true"><span>Menu</span><span>Awal</span><span>Terjual</span><span>Sisa</span></div>' +
+            '<div class="sday-head" aria-hidden="true"><span>Menu</span><span>Awal</span><span>Sisa</span><span>Terjual</span></div>' +
             '<dl class="items">';
           STOCK_ITEMS.forEach(function (it) {
             var a = stockAwal(e, it.key), j = stockTerjual(e, it.key), s = stockSisa(e, it.key);
             html += '<div class="srow"><dt>' + esc(it.label) + '</dt>' +
               '<dd class="' + (a > 0 ? "" : "zero") + '">' + groupDigits(String(a)) + "</dd>" +
-              '<dd class="' + (j > 0 ? "" : "zero") + '">' + groupDigits(String(j)) + "</dd>" +
-              '<dd class="sisa' + (s > 0 ? "" : " zero") + '">' + groupDigits(String(s)) + "</dd></div>";
+              '<dd class="sisa' + (s > 0 ? "" : " zero") + '">' + groupDigits(String(s)) + "</dd>" +
+              '<dd class="' + (j > 0 ? "" : "zero") + '">' + groupDigits(String(j)) + "</dd></div>";
           });
-          html += '</dl><div class="stotal"><span>Total</span><span>' + groupDigits(String(totA)) + "</span><span>" + groupDigits(String(totJ)) + '</span><span class="sisa">' + groupDigits(String(totS)) + "</span></div>" +
+          html += '</dl><div class="stotal"><span>Total</span><span>' + groupDigits(String(totA)) + '</span><span class="sisa">' + groupDigits(String(totS)) + "</span><span>" + groupDigits(String(totJ)) + "</span></div>" +
             '<div class="card-actions" style="border-top:1px solid var(--border);margin-top:12px;padding-top:8px;text-align:right">' +
             '<button type="button" class="link-btn danger" data-stock-del="' + d + '">Hapus stok</button></div></article>';
         });
@@ -2251,7 +2251,7 @@
         var made = makeImgCanvas(width, height);
         var ctx = made.ctx;
         imgHeader(ctx, "Stok Harian Gen Z Coffee", "Stok Harian · Awal − Terjual = Sisa · " + monthLabel(ym));
-        var xLabel = 32, xAwal = width - 232, xJual = width - 152, xSisa = width - 72;
+        var xLabel = 32, xAwal = width - 232, xSisa = width - 152, xJual = width - 72;
         daysAsc.forEach(function (d, di) {
           var e = stocks[d];
           var y0 = top + di * (dayBlock + dayGap);
@@ -2267,8 +2267,9 @@
           var hy = y0 + dayHeadH + 14;
           ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = IMG.dim;
           ctx.textAlign = "left"; ctx.fillText("MENU", xLabel, hy);
-          ctx.textAlign = "right"; ctx.fillText("AWAL", xAwal + 40, hy); ctx.fillText("TERJUAL", xJual + 40, hy);
+          ctx.textAlign = "right"; ctx.fillText("AWAL", xAwal + 40, hy);
           ctx.fillStyle = IMG.amber; ctx.fillText("SISA", xSisa + 40, hy);
+          ctx.fillStyle = IMG.dim; ctx.fillText("TERJUAL", xJual + 40, hy);
           ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(32, hy + 6); ctx.lineTo(width - 32, hy + 6); ctx.stroke();
           var totA = 0, totJ = 0, totS = 0;
           STOCK_ITEMS.forEach(function (item, ii) {
@@ -2279,10 +2280,10 @@
             ctx.fillText(item.label, xLabel, cy);
             ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = a > 0 ? IMG.text : IMG.dim; ctx.textAlign = "right";
             ctx.fillText(String(a), xAwal + 40, cy);
-            ctx.fillStyle = j > 0 ? IMG.text : IMG.dim;
-            ctx.fillText(String(j), xJual + 40, cy);
             ctx.font = "bold 15px system-ui, sans-serif"; ctx.fillStyle = s > 0 ? IMG.amber : IMG.dim;
             ctx.fillText(String(s), xSisa + 40, cy);
+            ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = j > 0 ? IMG.text : IMG.dim;
+            ctx.fillText(String(j), xJual + 40, cy);
           });
           var ty = y0 + dayHeadH + colHeadH + STOCK_ITEMS.length * itemRowH + 18;
           ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(32, ty - 14); ctx.lineTo(width - 32, ty - 14); ctx.stroke();
@@ -2290,8 +2291,8 @@
           ctx.fillText("Total", xLabel, ty);
           ctx.textAlign = "right";
           ctx.fillText(String(totA), xAwal + 40, ty);
-          ctx.fillText(String(totJ), xJual + 40, ty);
           ctx.fillStyle = IMG.amber; ctx.fillText(String(totS), xSisa + 40, ty);
+          ctx.fillStyle = IMG.text; ctx.fillText(String(totJ), xJual + 40, ty);
         });
         downloadCanvas(made.canvas, "stok-harian-" + ym + ".png");
         toast("Gambar stok diunduh.");
