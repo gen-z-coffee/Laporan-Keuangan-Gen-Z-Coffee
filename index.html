@@ -422,6 +422,19 @@
       .emp-switch button.on{ background:var(--accent); color:#fff; }
       .emp-sec{ display:none; margin-top:24px; }
       .emp-sec.active{ display:block; }
+
+      /* stok: pemisah input / cek data */
+      .stok-switch{
+        display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:20px; padding:4px;
+        background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--accent); border-radius:4px;
+      }
+      .stok-switch button{
+        border:0; background:transparent; font:inherit; font-size:.9rem; font-weight:600; color:var(--dim);
+        padding:9px 6px; border-radius:4px; cursor:pointer; min-height:40px;
+      }
+      .stok-switch button.on{ background:var(--accent); color:#fff; }
+      .stok-sec{ display:none; }
+      .stok-sec.active{ display:block; }
       .emp-card{ border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); padding:14px; margin-bottom:12px; }
       .emp-card h3{ margin:0; font-size:1rem; }
       .att-status{ display:grid; grid-template-columns:repeat(4,1fr); gap:4px; background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:4px; margin-top:12px; }
@@ -592,8 +605,6 @@
                   <div class="tot-box"><div class="k" id="tkSisa">Total Sisa Cash</div><div class="v v-amber" id="ttSisa">Rp0</div></div>
                 </div>
 
-                <button type="button" class="btn block" id="btnDlLaporan" style="margin-top:16px">Download Gambar Laporan</button>
-
                 <div class="dash-split">
                   <section class="panel" style="margin-top:0" aria-label="Grafik harian">
                     <div class="sec-head">
@@ -694,6 +705,7 @@
             <p class="err-text hidden" id="isiErr" role="alert"></p>
             <p class="ok-text hidden" id="isiOk"></p>
             <button type="button" class="btn primary block" id="btnSimpan" style="margin-top:16px">Simpan Laporan Hari Ini</button>
+            <button type="button" class="btn block" id="btnDlHari" style="margin-top:10px">Download Gambar Laporan Tanggal Ini</button>
             <p class="dim small" style="text-align:center;margin-top:8px">Sisa uang cash = uang cash − pengeluaran − uang nyimpen. QRIS tidak mengurangi cash di laci.</p>
           </section>
 
@@ -706,7 +718,12 @@
             </div>
             <p class="date-long" id="stokLong"></p>
 
-            <section class="form-sec" style="margin-top:22px">
+            <div class="stok-switch" role="tablist" aria-label="Bagian stok harian">
+              <button type="button" role="tab" data-stoksec="input" class="on" aria-selected="true">Input Stok</button>
+              <button type="button" role="tab" data-stoksec="cek" aria-selected="false">Cek Data Stok</button>
+            </div>
+
+            <section class="form-sec stok-sec active" id="stoksec-input" style="margin-top:22px">
               <h2 class="sec-title">Daftar Stok Harian</h2>
               <p class="dim small" style="margin:6px 0 0">Isi <b>Stok Awal</b> dan <b>Sisa</b> tiap menu untuk closingan hari ini. <b>Terjual</b> dihitung otomatis: Stok Awal − Sisa.</p>
               <div class="stock-list" id="stockList"></div>
@@ -720,12 +737,16 @@
               <button type="button" class="btn primary block" id="btnSimpanStok" style="margin-top:12px">Simpan Stok Hari Ini</button>
             </section>
 
-            <section class="form-sec">
-              <div class="sec-head">
-                <h2 class="sec-title" id="stokMonthTitle">Stok</h2>
-                <select id="fltBulanStok" aria-label="Pilih bulan stok"></select>
+            <section class="form-sec stok-sec" id="stoksec-cek">
+              <h2 class="sec-title">Cek Data Stok</h2>
+              <p class="dim small" style="margin:6px 0 0">Pilih tanggal untuk melihat stok hari itu saja — download gambarnya juga per tanggal ini.</p>
+              <div class="date-row" style="margin-top:14px">
+                <button type="button" class="nav-arrow" id="cekPrev" aria-label="Hari sebelumnya">‹</button>
+                <input type="date" id="cekTanggal" aria-label="Tanggal stok yang dicek" />
+                <button type="button" class="nav-arrow" id="cekNext" aria-label="Hari berikutnya">›</button>
               </div>
-              <div id="stokMonthBody" style="margin-top:14px"></div>
+              <p class="date-long" id="cekLong"></p>
+              <div id="stokDayBody" style="margin-top:14px"></div>
             </section>
           </section>
 
@@ -1168,6 +1189,7 @@
         closeSidebar();
         window.scrollTo(0, 0);
         if (name === "isi" && isiFormDate !== selectedDate) fillIsiForm();
+        if (name === "stok" && stokSection === "cek") openCekStok();
         renderAll();
       }
       function goEmp(section) {
@@ -1191,6 +1213,34 @@
       $$(".emp-switch button").forEach(function (b) {
         b.addEventListener("click", function () { goEmp(b.getAttribute("data-emp")); });
       });
+      var stokSection = "input";
+      var cekStokDate = "";
+      var cekManual = false;
+      function newestStockDate() {
+        var keys = Object.keys(stocks).sort();
+        return keys.length ? keys[keys.length - 1] : "";
+      }
+      function openCekStok() {
+        /* Cek Data Stok dibuka per tanggal: langsung lompat ke tanggal
+           terakhir yang ada data stoknya, bukan bulan berjalan yang kosong. */
+        cekManual = false;
+        cekStokDate = newestStockDate() || selectedDate;
+      }
+      function goStok(section) {
+        stokSection = section;
+        $$(".stok-switch button").forEach(function (b) {
+          var on = b.getAttribute("data-stoksec") === section;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        $$(".stok-sec").forEach(function (s) { s.classList.remove("active"); });
+        var el = $("#stoksec-" + section);
+        if (el) el.classList.add("active");
+        if (section === "cek") { openCekStok(); renderAll(); }
+      }
+      $$(".stok-switch button").forEach(function (b) {
+        b.addEventListener("click", function () { goStok(b.getAttribute("data-stoksec")); });
+      });
       $("#crumbHome").addEventListener("click", function () { showView("dashboard"); });
       $("#btnGotoIsi").addEventListener("click", function () { showView("isi"); });
 
@@ -1200,7 +1250,7 @@
         renderDashboard();
         renderIsiMeta();
         renderStokForm();
-        renderStokMonth();
+        renderStokCek();
         renderKaryawanMeta();
         renderAbsensi();
         renderRekap();
@@ -1230,14 +1280,12 @@
       }
       function buildMonthOptions() {
         fillMonthSelect($("#fltBulan"));
-        fillMonthSelect($("#fltBulanStok"));
         fillMonthSelect($("#fltBulanKar"));
       }
       $("#fltBulan").addEventListener("change", function () { month = this.value; syncMonthSelects(); renderAll(); });
-      $("#fltBulanStok").addEventListener("change", function () { month = this.value; syncMonthSelects(); renderAll(); });
       $("#fltBulanKar").addEventListener("change", function () { month = this.value; syncMonthSelects(); renderAll(); });
       function syncMonthSelects() {
-        ["fltBulan", "fltBulanStok", "fltBulanKar"].forEach(function (id) {
+        ["fltBulan", "fltBulanKar"].forEach(function (id) {
           var s = document.getElementById(id);
           if (s && s.value !== month) s.value = month;
         });
@@ -1333,6 +1381,7 @@
             '<td style="font-weight:700;color:' + (sisaCash(r) < 0 ? "var(--red)" : "var(--accent)") + '">' + fmt(sisaCash(r)) + "</td>" +
             '<td style="font-weight:500">' + fmt(totalHari(r)) + "</td>" +
             '<td class="act"><button type="button" class="link-btn under" data-open="' + d + '">Buka</button>' +
+            '<button type="button" class="link-btn under" data-dlrep="' + d + '">Download Gambar</button>' +
             '<button type="button" class="link-btn danger" data-del="' + d + '">Hapus</button></td></tr>';
         });
         html += '<tr class="total-row"><td>Total ' + label + "</td><td>" + fmt(T.cash) + "</td><td>" + fmt(T.qris) + "</td>" +
@@ -1367,12 +1416,15 @@
               " · susu " + fmt(r.savingsMilk) + " · Le Minerale " + fmt(r.savingsWater) + " · kukis " + fmt(r.savingsCookies) + "</p>";
           }
           if (r.note) cards += '<p class="dim" style="font-size:.78rem;font-style:italic;margin:8px 0 0">“' + esc(r.note) + "”</p>";
-          cards += '<div class="card-actions"><button type="button" class="link-btn danger" data-del="' + d + '">Hapus laporan</button></div></article>';
+          cards += '<div class="card-actions"><button type="button" class="link-btn under" data-dlrep="' + d + '" style="float:left">Download Gambar</button><button type="button" class="link-btn danger" data-del="' + d + '">Hapus laporan</button></div></article>';
         });
         $("#dayCards").innerHTML = cards;
 
         $$("#view-dashboard [data-open]").forEach(function (b) {
           b.addEventListener("click", function () { openDay(b.getAttribute("data-open")); });
+        });
+        $$("#view-dashboard [data-dlrep]").forEach(function (b) {
+          b.addEventListener("click", function () { downloadReportDay(b.getAttribute("data-dlrep")); });
         });
         $$("#view-dashboard [data-del]").forEach(function (b) {
           b.addEventListener("click", function () {
@@ -1829,50 +1881,66 @@
           er.classList.remove("hidden");
         });
       });
-      function renderStokMonth() {
-        $("#stokMonthTitle").textContent = "Stok · " + monthLabel(month);
-        var days = daysInMonthOf(stocks, month);
-        var body = $("#stokMonthBody");
-        if (!days.length) {
-          body.innerHTML = '<div class="empty" style="border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)">Belum ada stok tersimpan di ' + monthLabel(month) + ". Isi daftar stok di atas lalu simpan.</div>";
+      function renderStokCek() {
+        if (!cekStokDate) cekStokDate = selectedDate;
+        if (!cekManual && !stocks[cekStokDate]) {
+          var newest = newestStockDate();
+          if (newest) cekStokDate = newest;
+        }
+        var d = cekStokDate;
+        $("#cekTanggal").value = d;
+        var e = stocks[d];
+        $("#cekLong").textContent = fmtDateLong(d) + (e ? " · stok sudah terisi" : " · stok belum terisi");
+        var body = $("#stokDayBody");
+        if (!e) {
+          body.innerHTML = '<div class="empty" style="border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)">Belum ada stok tersimpan untuk ' + fmtDateShort(d) + '.<br /><button type="button" class="btn primary" id="btnStokGotoInput" style="margin-top:12px">Isi Stok Sekarang</button></div>';
+          var gb = document.getElementById("btnStokGotoInput");
+          if (gb) gb.addEventListener("click", function () { setSelectedDate(d); goStok("input"); window.scrollTo(0, 0); });
           return;
         }
-        var html = '<button type="button" class="btn block" id="btnDlStok">Download Gambar Stok · ' + monthLabel(month) + "</button>";
-        days.slice().reverse().forEach(function (d) {
-          var e = stocks[d];
-          var totA = 0, totJ = 0, totS = 0;
-          STOCK_ITEMS.forEach(function (it) { totA += stockAwal(e, it.key); totJ += stockTerjual(e, it.key); totS += stockSisa(e, it.key); });
-          html += '<article class="stock-day" style="margin-top:12px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
-            "<h3>" + fmtDateShort(d) + '</h3><button type="button" class="btn" data-stock-open="' + d + '" style="min-height:36px;padding:6px 14px">Buka</button></div>' +
-            '<div class="sday-head" aria-hidden="true"><span>Menu</span><span>Awal</span><span>Sisa</span><span>Terjual</span></div>' +
-            '<dl class="items">';
-          STOCK_ITEMS.forEach(function (it) {
-            var a = stockAwal(e, it.key), j = stockTerjual(e, it.key), s = stockSisa(e, it.key);
-            html += '<div class="srow"><dt>' + esc(it.label) + '</dt>' +
-              '<dd class="' + (a > 0 ? "" : "zero") + '">' + groupDigits(String(a)) + "</dd>" +
-              '<dd class="' + (s > 0 ? "" : "zero") + '">' + groupDigits(String(s)) + "</dd>" +
-              '<dd class="terjual' + (j > 0 ? "" : " zero") + '">' + groupDigits(String(j)) + "</dd></div>";
-          });
-          html += '</dl><div class="stotal"><span>Total</span><span>' + groupDigits(String(totA)) + '</span><span>' + groupDigits(String(totS)) + '</span><span class="terjual">' + groupDigits(String(totJ)) + "</span></div>" +
-            '<div class="card-actions" style="border-top:1px solid var(--border);margin-top:12px;padding-top:8px;text-align:right">' +
-            '<button type="button" class="link-btn danger" data-stock-del="' + d + '">Hapus stok</button></div></article>';
+        var totA = 0, totJ = 0, totS = 0;
+        STOCK_ITEMS.forEach(function (it) { totA += stockAwal(e, it.key); totJ += stockTerjual(e, it.key); totS += stockSisa(e, it.key); });
+        var html = '<article class="stock-day"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
+          "<h3>" + fmtDateShort(d) + '</h3><button type="button" class="btn" data-stock-open="' + d + '" style="min-height:36px;padding:6px 14px">Buka</button></div>' +
+          '<div class="sday-head" aria-hidden="true"><span>Menu</span><span>Awal</span><span>Sisa</span><span>Terjual</span></div>' +
+          '<dl class="items">';
+        STOCK_ITEMS.forEach(function (it) {
+          var a = stockAwal(e, it.key), j = stockTerjual(e, it.key), s = stockSisa(e, it.key);
+          html += '<div class="srow"><dt>' + esc(it.label) + '</dt>' +
+            '<dd class="' + (a > 0 ? "" : "zero") + '">' + groupDigits(String(a)) + "</dd>" +
+            '<dd class="' + (s > 0 ? "" : "zero") + '">' + groupDigits(String(s)) + "</dd>" +
+            '<dd class="terjual' + (j > 0 ? "" : " zero") + '">' + groupDigits(String(j)) + "</dd></div>";
         });
+        html += '</dl><div class="stotal"><span>Total</span><span>' + groupDigits(String(totA)) + '</span><span>' + groupDigits(String(totS)) + '</span><span class="terjual">' + groupDigits(String(totJ)) + "</span></div>" +
+          '<div class="card-actions" style="border-top:1px solid var(--border);margin-top:12px;padding-top:8px;text-align:right">' +
+          '<button type="button" class="link-btn under" data-stock-dl="' + d + '" style="float:left">Download Gambar</button>' +
+          '<button type="button" class="link-btn danger" data-stock-del="' + d + '">Hapus stok</button></div></article>';
         body.innerHTML = html;
-        var dl = $("#btnDlStok");
-        if (dl) dl.addEventListener("click", function () { downloadStockImage(days, month); });
+        body.querySelectorAll("[data-stock-dl]").forEach(function (b) {
+          b.addEventListener("click", function () { downloadStockDay(b.getAttribute("data-stock-dl")); });
+        });
         body.querySelectorAll("[data-stock-open]").forEach(function (b) {
-          b.addEventListener("click", function () { setSelectedDate(b.getAttribute("data-stock-open")); window.scrollTo(0, 0); });
+          b.addEventListener("click", function () { setSelectedDate(b.getAttribute("data-stock-open")); goStok("input"); window.scrollTo(0, 0); });
         });
         body.querySelectorAll("[data-stock-del]").forEach(function (b) {
           b.addEventListener("click", function () {
-            var d = b.getAttribute("data-stock-del");
-            askConfirm("Hapus data stok tanggal " + fmtDateShort(d) + "? Data ini terhapus untuk semua orang yang login.", function () {
-              db.ref("stocks/" + d).remove().then(function () { toast("Data stok dihapus."); })
-                .catch(function (e) { toast("Gagal menghapus: " + e.message); });
+            var dd = b.getAttribute("data-stock-del");
+            askConfirm("Hapus data stok tanggal " + fmtDateShort(dd) + "? Data ini terhapus untuk semua orang yang login.", function () {
+              db.ref("stocks/" + dd).remove().then(function () { toast("Data stok dihapus."); })
+                .catch(function (err) { toast("Gagal menghapus: " + err.message); });
             });
           });
         });
       }
+      function setCekStokDate(iso) {
+        if (!iso) return;
+        cekStokDate = iso;
+        cekManual = true;
+        renderStokCek();
+      }
+      $("#cekPrev").addEventListener("click", function () { setCekStokDate(shiftDate(cekStokDate || selectedDate, -1)); });
+      $("#cekNext").addEventListener("click", function () { setCekStokDate(shiftDate(cekStokDate || selectedDate, 1)); });
+      $("#cekTanggal").addEventListener("change", function () { setCekStokDate(this.value); });
 
       /* ---------- karyawan ---------- */
       var attDraft = {}; // empKey -> {status, note}
@@ -2160,152 +2228,135 @@
         }
         return secs;
       }
-      function downloadReportImage(daysAsc, ym) {
-        var cols = [
-          { label: "Tanggal", width: 168, align: "left", value: function (r, d) { return fmtDateShort(d); } },
-          { label: "Cash", width: 110, align: "right", value: function (r) { return fmt(r.cash); } },
-          { label: "QRIS", width: 110, align: "right", value: function (r) { return fmt(r.qris); } },
-          { label: "Pengeluaran", width: 126, align: "right", color: IMG.red, value: function (r) { return fmt(totExp(r)); } },
-          { label: "Nyimpen", width: 110, align: "right", value: function (r) { return fmt(totSave(r)); } },
-          { label: "Sisa Cash", width: 122, align: "right", color: IMG.amber, bold: true, value: function (r) { return fmt(sisaCash(r)); } },
-          { label: "Total Hari", width: 122, align: "right", bold: true, value: function (r) { return fmt(totalHari(r)); } }
+      function downloadReportDay(d) {
+        var r = reports[d];
+        if (!r) { toast("Belum ada laporan tersimpan untuk tanggal ini."); return; }
+        var rows = [
+          { label: "Uang Cash Masuk", value: fmt(r.cash) },
+          { label: "Uang QRIS", value: fmt(r.qris) },
+          { label: "Total Pemasukan", value: fmt(pemasukan(r)), bold: true },
+          { label: "Pengeluaran", value: fmt(totExp(r)), color: IMG.red },
+          { label: "Uang Nyimpen", value: fmt(totSave(r)) },
+          { label: "Sisa Uang Cash", value: fmt(sisaCash(r)), color: IMG.amber, bold: true, big: true },
+          { label: "Total Hari Ini (termasuk QRIS)", value: fmt(totalHari(r)), bold: true }
         ];
-        var tableW = cols.reduce(function (s, c) { return s + c.width; }, 0);
-        var width = tableW + 64, top = 92, headH = 34, rowH = 30, footH = 38;
-        var secTitleH = 22, secHeadH = 20, secRowH = 21, secGap = 10, detailPad = 10;
-        var daySecs = daysAsc.map(function (d) { return reportSections(reports[d]); });
-        var rowHeights = daySecs.map(function (secs) {
-          if (!secs.length) return rowH;
-          return rowH + secs.reduce(function (s, x) { return s + secTitleH + secHeadH + x.rows.length * secRowH + secRowH; }, 0) + (secs.length - 1) * secGap + detailPad;
-        });
-        var bodyH = rowHeights.reduce(function (s, h) { return s + h; }, 0);
-        var height = top + headH + bodyH + footH + 46;
+        var secs = reportSections(r);
+        var width = 560, top = 92, rowH = 32, cardPad = 10;
+        var cardH = rows.length * rowH + cardPad * 2;
+        var secTitleH = 22, secHeadH = 20, secRowH = 21, secGap = 14;
+        var secsH = secs.reduce(function (s, x) { return s + secTitleH + secHeadH + x.rows.length * secRowH + secRowH + secGap; }, 0);
+        var noteH = r.note ? 30 : 0;
+        var height = top + cardH + 16 + secsH + noteH + 42;
         var made = makeImgCanvas(width, height);
         var ctx = made.ctx;
-        imgHeader(ctx, "Laporan Keuangan Gen Z Coffee", "Laporan Harian · " + monthLabel(ym));
+        imgHeader(ctx, "Laporan Keuangan Gen Z Coffee", "Laporan Harian \u00b7 " + fmtDateLong(d));
+        var boxL = 32, boxR = width - 32;
+        /* summary card */
         ctx.fillStyle = IMG.surface; ctx.strokeStyle = IMG.border; ctx.lineWidth = 1;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(16, top - 10, width - 32, headH + bodyH + footH + 12, 10); else ctx.rect(16, top - 10, width - 32, headH + bodyH + footH + 12);
+        if (ctx.roundRect) ctx.roundRect(16, top - 10, width - 32, cardH + 4, 10); else ctx.rect(16, top - 10, width - 32, cardH + 4);
         ctx.fill(); ctx.stroke();
-        var xs = [], x = 32;
-        cols.forEach(function (c) { xs.push(x); x += c.width; });
-        function cellX(i, c) { return c.align === "left" ? xs[i] + 6 : xs[i] + c.width - 6; }
-        ctx.fillStyle = IMG.alt; ctx.fillRect(17, top - 9, width - 34, headH);
-        ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = IMG.dim;
-        cols.forEach(function (c, i) { ctx.textAlign = c.align; ctx.fillText(c.label, cellX(i, c), top + 15); });
-        var boxL = 38, boxR = width - 38, rowY = top + headH;
-        var T = { cash: 0, qris: 0, exp: 0, sav: 0, sisa: 0, hari: 0 };
-        daysAsc.forEach(function (d, ri) {
-          var r = reports[d];
-          T.cash += Number(r.cash) || 0; T.qris += Number(r.qris) || 0;
-          T.exp += totExp(r); T.sav += totSave(r); T.sisa += sisaCash(r); T.hari += totalHari(r);
-          ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(17, rowY); ctx.lineTo(width - 17, rowY); ctx.stroke();
-          cols.forEach(function (c, i) {
-            ctx.font = (c.bold ? "bold " : "") + "14px system-ui, sans-serif";
-            ctx.fillStyle = c.color || IMG.text; ctx.textAlign = c.align;
-            ctx.fillText(c.value(r, d), cellX(i, c), rowY + 20);
-          });
-          var dy = rowY + rowH;
-          daySecs[ri].forEach(function (s) {
-            ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = s.color; ctx.textAlign = "left";
-            ctx.fillText(s.title, boxL, dy + 15);
-            var boxTop = dy + secTitleH;
-            var boxH = secHeadH + s.rows.length * secRowH + secRowH;
-            ctx.fillStyle = IMG.alt; ctx.fillRect(boxL, boxTop, boxR - boxL, secHeadH);
-            ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = IMG.dim; ctx.textAlign = "left";
-            ctx.fillText(s.head, boxL + 8, boxTop + 14);
-            ctx.textAlign = "right"; ctx.fillText("Nominal", boxR - 8, boxTop + 14);
-            ctx.font = "13px system-ui, sans-serif";
-            s.rows.forEach(function (row, rIdx) {
-              var ry = boxTop + secHeadH + rIdx * secRowH;
-              ctx.fillStyle = IMG.text; ctx.textAlign = "left";
-              ctx.fillText(fitText(ctx, row.label, boxR - boxL - 150), boxL + 8, ry + 15);
-              ctx.textAlign = "right"; ctx.fillText(fmt(row.amount), boxR - 8, ry + 15);
-              ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(boxL, ry + secRowH); ctx.lineTo(boxR, ry + secRowH); ctx.stroke();
-            });
-            var ty = boxTop + secHeadH + s.rows.length * secRowH;
-            ctx.fillStyle = IMG.alt; ctx.fillRect(boxL, ty, boxR - boxL, secRowH);
-            ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = IMG.text; ctx.textAlign = "left";
-            ctx.fillText(s.totalLabel, boxL + 8, ty + 15);
-            ctx.fillStyle = s.color === IMG.red ? IMG.red : IMG.text; ctx.textAlign = "right";
-            ctx.fillText(fmt(s.total), boxR - 8, ty + 15);
-            ctx.strokeStyle = IMG.border; ctx.strokeRect(boxL, boxTop, boxR - boxL, boxH);
-            dy = boxTop + boxH + secGap;
-          });
-          rowY += rowHeights[ri];
+        rows.forEach(function (row, i) {
+          var ry = top + cardPad + i * rowH;
+          if (row.big) { ctx.fillStyle = IMG.alt; ctx.fillRect(17, ry - 4, width - 34, rowH); }
+          if (i > 0) { ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(boxL, ry - 4); ctx.lineTo(boxR, ry - 4); ctx.stroke(); }
+          ctx.font = (row.bold ? "bold " : "") + (row.big ? "17px" : "15px") + " system-ui, sans-serif";
+          ctx.fillStyle = IMG.text; ctx.textAlign = "left";
+          ctx.fillText(row.label, boxL, ry + 17);
+          ctx.font = "bold " + (row.big ? "19px" : "15px") + " system-ui, sans-serif";
+          ctx.fillStyle = row.color || IMG.text; ctx.textAlign = "right";
+          ctx.fillText(row.value, boxR, ry + 17);
         });
-        var fy = top + headH + bodyH;
-        ctx.fillStyle = IMG.alt; ctx.fillRect(17, fy + 1, width - 34, footH);
-        ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(17, fy); ctx.lineTo(width - 17, fy); ctx.stroke();
-        var foot = ["Total " + monthLabel(ym), fmt(T.cash), fmt(T.qris), fmt(T.exp), fmt(T.sav), fmt(T.sisa), fmt(T.hari)];
-        cols.forEach(function (c, i) {
-          ctx.font = "bold 14px system-ui, sans-serif";
-          ctx.fillStyle = i === 3 ? IMG.red : i === 5 ? IMG.amber : IMG.text;
-          ctx.textAlign = c.align;
-          ctx.fillText(foot[i], cellX(i, c), fy + 25);
+        /* detail sections (pengeluaran / nyimpen) */
+        var dy = top + cardH + 16;
+        secs.forEach(function (s) {
+          ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = s.color; ctx.textAlign = "left";
+          ctx.fillText(s.title, boxL, dy + 15);
+          var boxTop = dy + secTitleH;
+          var boxH = secHeadH + s.rows.length * secRowH + secRowH;
+          ctx.fillStyle = IMG.alt; ctx.fillRect(boxL, boxTop, boxR - boxL, secHeadH);
+          ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = IMG.dim; ctx.textAlign = "left";
+          ctx.fillText(s.head, boxL + 8, boxTop + 14);
+          ctx.textAlign = "right"; ctx.fillText("Nominal", boxR - 8, boxTop + 14);
+          ctx.font = "13px system-ui, sans-serif";
+          s.rows.forEach(function (row, rIdx) {
+            var ry2 = boxTop + secHeadH + rIdx * secRowH;
+            ctx.fillStyle = IMG.text; ctx.textAlign = "left";
+            ctx.fillText(fitText(ctx, row.label, boxR - boxL - 150), boxL + 8, ry2 + 15);
+            ctx.textAlign = "right"; ctx.fillText(fmt(row.amount), boxR - 8, ry2 + 15);
+            ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(boxL, ry2 + secRowH); ctx.lineTo(boxR, ry2 + secRowH); ctx.stroke();
+          });
+          var ty = boxTop + secHeadH + s.rows.length * secRowH;
+          ctx.fillStyle = IMG.alt; ctx.fillRect(boxL, ty, boxR - boxL, secRowH);
+          ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = IMG.text; ctx.textAlign = "left";
+          ctx.fillText(s.totalLabel, boxL + 8, ty + 15);
+          ctx.fillStyle = s.color === IMG.red ? IMG.red : IMG.text; ctx.textAlign = "right";
+          ctx.fillText(fmt(s.total), boxR - 8, ty + 15);
+          ctx.strokeStyle = IMG.border; ctx.strokeRect(boxL, boxTop, boxR - boxL, boxH);
+          dy = boxTop + boxH + secGap;
         });
+        if (r.note) {
+          ctx.font = "italic 13px system-ui, sans-serif"; ctx.fillStyle = IMG.dim; ctx.textAlign = "left";
+          ctx.fillText(fitText(ctx, "Catatan: " + r.note, width - 64), boxL, dy + 14);
+        }
         ctx.fillStyle = IMG.dim; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "left";
-        ctx.fillText("Sisa cash = uang cash − pengeluaran − uang nyimpen (QRIS tidak mengurangi cash di laci).", 32, height - 16);
-        downloadCanvas(made.canvas, "laporan-harian-" + ym + ".png");
-        toast("Gambar laporan diunduh.");
+        ctx.fillText("Sisa cash = uang cash \u2212 pengeluaran \u2212 uang nyimpen (QRIS tidak mengurangi cash di laci).", 32, height - 16);
+        downloadCanvas(made.canvas, "laporan-" + d + ".png");
+        toast("Gambar laporan " + fmtDateShort(d) + " diunduh.");
       }
-      function downloadStockImage(daysAsc, ym) {
+      function downloadStockDay(d) {
+        var e = stocks[d];
+        if (!e) { toast("Belum ada stok tersimpan untuk tanggal ini."); return; }
         var width = 680, top = 92, dayHeadH = 30, colHeadH = 22, itemRowH = 25, totalH = 28;
-        var dayGap = 16, dayBlock = dayHeadH + colHeadH + STOCK_ITEMS.length * itemRowH + totalH + 10;
-        var height = top + daysAsc.length * dayBlock + Math.max(0, daysAsc.length - 1) * dayGap + 34;
+        var dayBlock = dayHeadH + colHeadH + STOCK_ITEMS.length * itemRowH + totalH + 10;
+        var height = top + dayBlock + 34;
         var made = makeImgCanvas(width, height);
         var ctx = made.ctx;
-        imgHeader(ctx, "Stok Harian Gen Z Coffee", "Stok Harian · Awal − Sisa = Terjual · " + monthLabel(ym));
+        imgHeader(ctx, "Stok Harian Gen Z Coffee", fmtDateLong(d) + " \u00b7 Awal \u2212 Sisa = Terjual");
         var xLabel = 32, xAwal = width - 232, xSisa = width - 152, xJual = width - 72;
-        daysAsc.forEach(function (d, di) {
-          var e = stocks[d];
-          var y0 = top + di * (dayBlock + dayGap);
-          ctx.fillStyle = IMG.surface; ctx.strokeStyle = IMG.border; ctx.lineWidth = 1;
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(16, y0 - 8, width - 32, dayBlock + 4, 10); else ctx.rect(16, y0 - 8, width - 32, dayBlock + 4);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = IMG.text;
-          ctx.font = "800 16px 'Segoe UI','Helvetica Neue',Arial,system-ui,sans-serif";
-          ctx.textAlign = "left";
-          ctx.fillText(fmtDateShort(d), 32, y0 + 16);
-          /* column heads */
-          var hy = y0 + dayHeadH + 14;
-          ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = IMG.dim;
-          ctx.textAlign = "left"; ctx.fillText("MENU", xLabel, hy);
-          ctx.textAlign = "right"; ctx.fillText("AWAL", xAwal + 40, hy);
-          ctx.fillStyle = IMG.dim; ctx.fillText("SISA", xSisa + 40, hy);
-          ctx.fillStyle = IMG.amber; ctx.fillText("TERJUAL", xJual + 40, hy);
-          ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(32, hy + 6); ctx.lineTo(width - 32, hy + 6); ctx.stroke();
-          var totA = 0, totJ = 0, totS = 0;
-          STOCK_ITEMS.forEach(function (item, ii) {
-            var cy = y0 + dayHeadH + colHeadH + ii * itemRowH + 16;
-            var a = stockAwal(e, item.key), j = stockTerjual(e, item.key), s = stockSisa(e, item.key);
-            totA += a; totJ += j; totS += s;
-            ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = IMG.text; ctx.textAlign = "left";
-            ctx.fillText(item.label, xLabel, cy);
-            ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = a > 0 ? IMG.text : IMG.dim; ctx.textAlign = "right";
-            ctx.fillText(String(a), xAwal + 40, cy);
-            ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = s > 0 ? IMG.text : IMG.dim;
-            ctx.fillText(String(s), xSisa + 40, cy);
-            ctx.font = "bold 15px system-ui, sans-serif"; ctx.fillStyle = j > 0 ? IMG.amber : IMG.dim;
-            ctx.fillText(String(j), xJual + 40, cy);
-          });
-          var ty = y0 + dayHeadH + colHeadH + STOCK_ITEMS.length * itemRowH + 18;
-          ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(32, ty - 14); ctx.lineTo(width - 32, ty - 14); ctx.stroke();
-          ctx.font = "bold 14px system-ui, sans-serif"; ctx.fillStyle = IMG.text; ctx.textAlign = "left";
-          ctx.fillText("Total", xLabel, ty);
-          ctx.textAlign = "right";
-          ctx.fillText(String(totA), xAwal + 40, ty);
-          ctx.fillStyle = IMG.text; ctx.fillText(String(totS), xSisa + 40, ty);
-          ctx.fillStyle = IMG.amber; ctx.fillText(String(totJ), xJual + 40, ty);
+        var y0 = top;
+        ctx.fillStyle = IMG.surface; ctx.strokeStyle = IMG.border; ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(16, y0 - 8, width - 32, dayBlock + 4, 10); else ctx.rect(16, y0 - 8, width - 32, dayBlock + 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = IMG.text;
+        ctx.font = "800 16px 'Segoe UI','Helvetica Neue',Arial,system-ui,sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(fmtDateShort(d), 32, y0 + 16);
+        var hy = y0 + dayHeadH + 14;
+        ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = IMG.dim;
+        ctx.textAlign = "left"; ctx.fillText("MENU", xLabel, hy);
+        ctx.textAlign = "right"; ctx.fillText("AWAL", xAwal + 40, hy);
+        ctx.fillStyle = IMG.dim; ctx.fillText("SISA", xSisa + 40, hy);
+        ctx.fillStyle = IMG.amber; ctx.fillText("TERJUAL", xJual + 40, hy);
+        ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(32, hy + 6); ctx.lineTo(width - 32, hy + 6); ctx.stroke();
+        var totA = 0, totJ = 0, totS = 0;
+        STOCK_ITEMS.forEach(function (item, ii) {
+          var cy = y0 + dayHeadH + colHeadH + ii * itemRowH + 16;
+          var a = stockAwal(e, item.key), j = stockTerjual(e, item.key), s = stockSisa(e, item.key);
+          totA += a; totJ += j; totS += s;
+          ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = IMG.text; ctx.textAlign = "left";
+          ctx.fillText(item.label, xLabel, cy);
+          ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = a > 0 ? IMG.text : IMG.dim; ctx.textAlign = "right";
+          ctx.fillText(String(a), xAwal + 40, cy);
+          ctx.font = "14px system-ui, sans-serif"; ctx.fillStyle = s > 0 ? IMG.text : IMG.dim;
+          ctx.fillText(String(s), xSisa + 40, cy);
+          ctx.font = "bold 15px system-ui, sans-serif"; ctx.fillStyle = j > 0 ? IMG.amber : IMG.dim;
+          ctx.fillText(String(j), xJual + 40, cy);
         });
-        downloadCanvas(made.canvas, "stok-harian-" + ym + ".png");
-        toast("Gambar stok diunduh.");
+        var ty = y0 + dayHeadH + colHeadH + STOCK_ITEMS.length * itemRowH + 18;
+        ctx.strokeStyle = IMG.border; ctx.beginPath(); ctx.moveTo(32, ty - 14); ctx.lineTo(width - 32, ty - 14); ctx.stroke();
+        ctx.font = "bold 14px system-ui, sans-serif"; ctx.fillStyle = IMG.text; ctx.textAlign = "left";
+        ctx.fillText("Total", xLabel, ty);
+        ctx.textAlign = "right";
+        ctx.fillText(String(totA), xAwal + 40, ty);
+        ctx.fillStyle = IMG.text; ctx.fillText(String(totS), xSisa + 40, ty);
+        ctx.fillStyle = IMG.amber; ctx.fillText(String(totJ), xJual + 40, ty);
+        downloadCanvas(made.canvas, "stok-harian-" + d + ".png");
+        toast("Gambar stok " + fmtDateShort(d) + " diunduh.");
       }
-      $("#btnDlLaporan").addEventListener("click", function () {
-        var days = daysInMonthOf(reports, month);
-        if (!days.length) { toast("Belum ada data di bulan ini untuk diunduh."); return; }
-        downloadReportImage(days, month);
+      $("#btnDlHari").addEventListener("click", function () {
+        downloadReportDay(selectedDate);
       });
 
       /* ---------- init ---------- */
