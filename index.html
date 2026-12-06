@@ -694,6 +694,11 @@
                   <div class="rp-wrap"><span class="rp">Rp</span><input type="text" id="sKukis" inputmode="numeric" autocomplete="off" placeholder="0" /></div>
                 </div>
               </div>
+              <div id="saveList"></div>
+              <div class="exp-foot">
+                <button type="button" class="btn" id="btnAddSave">+ Tambah Nyimpen</button>
+                <span class="dim small">Nama bebas, misal: tabungan motor, THR karyawan</span>
+              </div>
               <p class="right-note">Total nyimpen: <b id="isiSimpen">Rp0</b></p>
             </section>
 
@@ -1011,7 +1016,7 @@
 
       /* ---------- report math ---------- */
       function totExp(r) { return (r.expenses || []).reduce(function (a, e) { return a + (Number(e.amount) || 0); }, 0); }
-      function totSave(r) { return SAVE_CATS.reduce(function (a, c) { return a + (Number(r[c.key]) || 0); }, 0); }
+      function totSave(r) { return SAVE_CATS.reduce(function (a, c) { return a + (Number(r[c.key]) || 0); }, 0) + (r.savingsExtra || []).reduce(function (a, e) { return a + (Number(e.amount) || 0); }, 0); }
       function pemasukan(r) { return (Number(r.cash) || 0) + (Number(r.qris) || 0); }
       function sisaCash(r) { return (Number(r.cash) || 0) - totExp(r) - totSave(r); }
       function totalHari(r) { return pemasukan(r) - totExp(r) - totSave(r); }
@@ -1412,8 +1417,10 @@
             cards += "</ul>";
           }
           if (totSave(r) > 0) {
-            cards += '<p class="dim" style="font-size:.78rem;margin:8px 0 0">Nyimpen: harian ' + fmt(r.savingsDaily) +
-              " · susu " + fmt(r.savingsMilk) + " · Le Minerale " + fmt(r.savingsWater) + " · kukis " + fmt(r.savingsCookies) + "</p>";
+            var saveLine = "Nyimpen: harian " + fmt(r.savingsDaily) +
+              " · susu " + fmt(r.savingsMilk) + " · Le Minerale " + fmt(r.savingsWater) + " · kukis " + fmt(r.savingsCookies);
+            (r.savingsExtra || []).forEach(function (e) { if (e.label || e.amount) saveLine += " · " + esc(e.label || "Nyimpen") + " " + fmt(e.amount); });
+            cards += '<p class="dim" style="font-size:.78rem;margin:8px 0 0">' + saveLine + "</p>";
           }
           if (r.note) cards += '<p class="dim" style="font-size:.78rem;font-style:italic;margin:8px 0 0">“' + esc(r.note) + "”</p>";
           cards += '<div class="card-actions"><button type="button" class="link-btn under" data-dlrep="' + d + '" style="float:left">Download Gambar</button><button type="button" class="link-btn danger" data-del="' + d + '">Hapus laporan</button></div></article>';
@@ -1657,6 +1664,36 @@
         row.appendChild(i1); row.appendChild(wrap); row.appendChild(del);
         return row;
       }
+      function saveRow(label, amount) {
+        var row = document.createElement("div");
+        row.className = "exp-row save-row";
+        var i1 = document.createElement("input");
+        i1.type = "text"; i1.placeholder = "Nyimpen apa? cth: tabungan motor"; i1.value = label || ""; i1.className = "note-in exp-note save-note";
+        i1.setAttribute("aria-label", "Nama nyimpen tambahan");
+        var wrap = document.createElement("div");
+        wrap.className = "rp-wrap amt";
+        var rp = document.createElement("span"); rp.className = "rp"; rp.textContent = "Rp";
+        var i2 = document.createElement("input");
+        i2.type = "text"; i2.setAttribute("inputmode", "numeric"); i2.setAttribute("autocomplete", "off");
+        i2.placeholder = "0"; i2.className = "exp-amt save-amt"; i2.setAttribute("aria-label", "Nominal nyimpen tambahan");
+        if (amount) i2.value = groupDigits(String(Math.round(Number(amount) || 0)));
+        wrap.appendChild(rp); wrap.appendChild(i2);
+        var del = document.createElement("button");
+        del.type = "button"; del.className = "del"; del.textContent = "×"; del.setAttribute("aria-label", "Hapus baris nyimpen");
+        del.addEventListener("click", function () {
+          var rows = $$("#saveList .save-row");
+          if (rows.length <= 1) { i1.value = ""; i2.value = ""; }
+          else row.remove();
+          recalcIsi();
+        });
+        i1.addEventListener("input", recalcIsi);
+        i2.addEventListener("input", function () {
+          var d = digitsOf(i2); i2.value = d === "" ? "" : groupDigits(d);
+          recalcIsi();
+        });
+        row.appendChild(i1); row.appendChild(wrap); row.appendChild(del);
+        return row;
+      }
       function readIsiForm() {
         var expenses = [];
         $$("#expList .exp-row").forEach(function (row) {
@@ -1664,7 +1701,13 @@
           var amt = amtOf(row.querySelector(".exp-amt"));
           if (note || amt) expenses.push({ description: note, amount: amt });
         });
-        var r = { cash: amtOf($("#fCash")), qris: amtOf($("#fQris")), expenses: expenses, note: $("#fNote").value.trim() };
+        var savingsExtra = [];
+        $$("#saveList .save-row").forEach(function (row) {
+          var label = row.querySelector(".save-note").value.trim();
+          var amt = amtOf(row.querySelector(".save-amt"));
+          if (label || amt) savingsExtra.push({ label: label, amount: amt });
+        });
+        var r = { cash: amtOf($("#fCash")), qris: amtOf($("#fQris")), expenses: expenses, savingsExtra: savingsExtra, note: $("#fNote").value.trim() };
         SAVE_CATS.forEach(function (c) { r[c.key] = amtOf(document.getElementById(c.el)); });
         return r;
       }
@@ -1695,6 +1738,9 @@
         var list = $("#expList"); list.innerHTML = "";
         var exps = r && r.expenses && r.expenses.length ? r.expenses : [{ description: "", amount: "" }];
         exps.forEach(function (e) { list.appendChild(expRow(e.description, e.amount)); });
+        var slist = $("#saveList"); slist.innerHTML = "";
+        var sextra = r && r.savingsExtra && r.savingsExtra.length ? r.savingsExtra : [{ label: "", amount: "" }];
+        sextra.forEach(function (e) { slist.appendChild(saveRow(e.label, e.amount)); });
         $("#isiErr").classList.add("hidden");
         $("#isiOk").classList.add("hidden");
         recalcIsi();
@@ -1714,13 +1760,24 @@
         var rows = $$("#expList .exp-note");
         rows[rows.length - 1].focus();
       });
+      $("#btnAddSave").addEventListener("click", function () {
+        $("#saveList").appendChild(saveRow("", ""));
+        var rows = $$("#saveList .save-note");
+        rows[rows.length - 1].focus();
+      });
       $("#btnSimpan").addEventListener("click", function () {
         var r = readIsiForm();
         var bad = r.expenses.some(function (e) { return e.amount > 0 && !e.description; });
+        var badSave = (r.savingsExtra || []).some(function (e) { return e.amount > 0 && !e.label; });
         var errEl = $("#isiErr"), okEl = $("#isiOk");
         errEl.classList.add("hidden"); okEl.classList.add("hidden");
         if (bad) {
           errEl.textContent = "Ada baris pengeluaran yang ada nominalnya tapi catatannya masih kosong.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (badSave) {
+          errEl.textContent = "Ada baris nyimpen tambahan yang ada nominalnya tapi namanya masih kosong.";
           errEl.classList.remove("hidden");
           return;
         }
@@ -2224,6 +2281,7 @@
         if (totSave(r) > 0) {
           var rows = [];
           SAVE_CATS.forEach(function (c) { if ((Number(r[c.key]) || 0) > 0) rows.push({ label: c.label, amount: Number(r[c.key]) }); });
+          (r.savingsExtra || []).forEach(function (e) { if ((Number(e.amount) || 0) > 0 || e.label) rows.push({ label: e.label || "Nyimpen", amount: Number(e.amount) || 0 }); });
           secs.push({ title: "Nyimpen", head: "Kategori", color: IMG.dim, totalLabel: "Total Nyimpen", total: totSave(r), rows: rows });
         }
         return secs;
@@ -2364,6 +2422,7 @@
       $("#stTanggal").value = selectedDate;
       $("#kTanggal").value = selectedDate;
       $("#expList").appendChild(expRow("", ""));
+      $("#saveList").appendChild(saveRow("", ""));
       initFirebase();
     </script>
   </body>
