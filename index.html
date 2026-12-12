@@ -331,6 +331,16 @@
         flex-shrink:0; border:1px solid var(--border); background:var(--surface); color:var(--red);
         border-radius:var(--radius); font-size:1rem; padding:8px 12px; cursor:pointer; min-height:42px;
       }
+      .hpp-sub{ font-size:.95rem; font-weight:700; margin:16px 0 2px; }
+      .hpp-fixed{ flex:1; min-width:0; align-self:center; font-size:.95rem; }
+      .hpp-row{ flex-wrap:wrap; }
+      .hpp-row .hpp-qty{ width:76px; flex-shrink:0; text-align:right; }
+      .hpp-total{ width:104px; flex-shrink:0; align-self:center; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+      .hpp-head{ display:flex; gap:8px; font-size:.78rem; color:var(--dim); margin:10px 0 0; }
+      .hpp-head span:first-child{ flex:1; min-width:0; }
+      .hpp-head .hh-hpp{ width:128px; flex-shrink:0; }
+      .hpp-head .hh-qty{ width:76px; flex-shrink:0; text-align:right; }
+      .hpp-head .hh-total{ width:104px; flex-shrink:0; text-align:right; }
       .exp-foot{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; flex-wrap:wrap; }
 
       /* stok */
@@ -646,6 +656,7 @@
                 <div class="sum-row"><span class="k">Uang cash masuk</span><span class="v" id="srCash">Rp0</span></div>
                 <div class="sum-row"><span class="k">Pengeluaran</span><span class="v v-red" id="srKeluar">Rp0</span></div>
                 <div class="sum-row"><span class="k">Uang nyimpen</span><span class="v v-red" id="srSimpen">Rp0</span></div>
+                <div class="sum-row"><span class="k">Nyimpen HPP</span><span class="v v-red" id="srHpp">Rp0</span></div>
                 <div class="sum-row strong"><span class="k">Total hari ini (termasuk QRIS)</span><span class="v" id="srTotal">Rp0</span></div>
               </div>
             </div>
@@ -703,6 +714,26 @@
             </section>
 
             <section class="form-sec">
+              <h2 class="sec-title">4 · Nyimpen HPP (Potongan HPP Minuman &amp; Cemilan)</h2>
+              <p class="dim small" style="margin:8px 0 0">Potongan nyimpen dari HPP, dipotong dari uang cash seperti uang nyimpen. Isi HPP per satuan dan jumlah terjual hari ini — total per item = HPP × terjual. HPP bisa diubah kapan saja; harga HPP terakhir ikut terbawa ke tanggal baru.</p>
+              <h3 class="hpp-sub">Minuman</h3>
+              <div class="hpp-head"><span>Item</span><span class="hh-hpp">HPP / satuan</span><span class="hh-qty">Terjual</span><span class="hh-total">Total</span></div>
+              <div id="hppMinuman"></div>
+              <div class="exp-foot">
+                <button type="button" class="btn" id="btnAddHppMinuman">+ Tambah Minuman</button>
+                <span class="dim small">Subtotal minuman: <b id="isiHppMinuman">Rp0</b></span>
+              </div>
+              <h3 class="hpp-sub">Cemilan</h3>
+              <div class="hpp-head"><span>Item</span><span class="hh-hpp">HPP / satuan</span><span class="hh-qty">Terjual</span><span class="hh-total">Total</span></div>
+              <div id="hppCemilan"></div>
+              <div class="exp-foot">
+                <button type="button" class="btn" id="btnAddHppCemilan">+ Tambah Cemilan</button>
+                <span class="dim small">Subtotal cemilan: <b id="isiHppCemilan">Rp0</b></span>
+              </div>
+              <p class="right-note">Total nyimpen HPP: <b id="isiHpp">Rp0</b></p>
+            </section>
+
+            <section class="form-sec">
               <label class="lbl" for="fNote">Catatan tambahan (kalau ada)</label>
               <input type="text" id="fNote" placeholder="Cth: hujan seharian, lapak sepi" />
             </section>
@@ -711,7 +742,7 @@
             <p class="ok-text hidden" id="isiOk"></p>
             <button type="button" class="btn primary block" id="btnSimpan" style="margin-top:16px">Simpan Laporan Hari Ini</button>
             <button type="button" class="btn block" id="btnDlHari" style="margin-top:10px">Download Gambar Laporan Tanggal Ini</button>
-            <p class="dim small" style="text-align:center;margin-top:8px">Sisa uang cash = uang cash − pengeluaran − uang nyimpen. QRIS tidak mengurangi cash di laci.</p>
+            <p class="dim small" style="text-align:center;margin-top:8px">Sisa uang cash = uang cash − pengeluaran − uang nyimpen − nyimpen HPP. QRIS tidak mengurangi cash di laci.</p>
           </section>
 
           <!-- ============ STOK HARIAN ============ -->
@@ -957,6 +988,8 @@
         { key: "savingsWater", label: "Le Minerale", el: "sLee" },
         { key: "savingsCookies", label: "Kukis", el: "sKukis" }
       ];
+      var HPP_MINUMAN = ["Mix Depan", "Syirup Hazelnut", "Syirup Butterscotch", "Syirup Banana", "Syirup Caramel", "Syirup Lecy", "Syirup Blucitrus", "Syirup Gula Aren", "Syirup Lemon"];
+      var HPP_CEMILAN = ["Kentang Goreng", "Mix Platter", "Cireng", "Otak Otak", "Jamur", "Tahu Bakso"];
       var STOCK_ITEMS = [
         { key: "ayam_bawang_putih", label: "Ayam Bawang Putih" },
         { key: "kentang", label: "Kentang" },
@@ -1017,9 +1050,11 @@
       /* ---------- report math ---------- */
       function totExp(r) { return (r.expenses || []).reduce(function (a, e) { return a + (Number(e.amount) || 0); }, 0); }
       function totSave(r) { return SAVE_CATS.reduce(function (a, c) { return a + (Number(r[c.key]) || 0); }, 0) + (r.savingsExtra || []).reduce(function (a, e) { return a + (Number(e.amount) || 0); }, 0); }
+      function totHppGroup(r, g) { return ((r.hpp && r.hpp[g]) || []).reduce(function (a, e) { return a + hppAmt(e); }, 0); }
+      function totHpp(r) { return totHppGroup(r, "minuman") + totHppGroup(r, "cemilan"); }
       function pemasukan(r) { return (Number(r.cash) || 0) + (Number(r.qris) || 0); }
-      function sisaCash(r) { return (Number(r.cash) || 0) - totExp(r) - totSave(r); }
-      function totalHari(r) { return pemasukan(r) - totExp(r) - totSave(r); }
+      function sisaCash(r) { return (Number(r.cash) || 0) - totExp(r) - totSave(r) - totHpp(r); }
+      function totalHari(r) { return pemasukan(r) - totExp(r) - totSave(r) - totHpp(r); }
 
       /* ---------- firebase ---------- */
       var firebaseConfig = {
@@ -1352,10 +1387,10 @@
         renderCalendar($("#calSlotEmpty"));
         if (!has) { chartData = []; return; }
 
-        var T = { masuk: 0, keluar: 0, simpen: 0, sisa: 0, cash: 0, qris: 0, hari: 0 };
+        var T = { masuk: 0, keluar: 0, simpen: 0, hpp: 0, sisa: 0, cash: 0, qris: 0, hari: 0 };
         days.forEach(function (d) {
           var r = reports[d];
-          T.masuk += pemasukan(r); T.keluar += totExp(r); T.simpen += totSave(r);
+          T.masuk += pemasukan(r); T.keluar += totExp(r); T.simpen += totSave(r); T.hpp += totHpp(r);
           T.sisa += sisaCash(r); T.cash += Number(r.cash) || 0; T.qris += Number(r.qris) || 0; T.hari += totalHari(r);
         });
         $("#tkMasuk").textContent = "Total Pemasukan · " + label;
@@ -1376,13 +1411,14 @@
         renderCalendar($("#calSlot"));
 
         /* table (wide screens) */
-        var html = "<table><thead><tr><th>Tanggal</th><th>Cash</th><th>QRIS</th><th>Pengeluaran</th><th>Nyimpen</th><th>Sisa Cash</th><th>Total Hari</th><th></th></tr></thead><tbody>";
+        var html = "<table><thead><tr><th>Tanggal</th><th>Cash</th><th>QRIS</th><th>Pengeluaran</th><th>Nyimpen</th><th>Nyimpen HPP</th><th>Sisa Cash</th><th>Total Hari</th><th></th></tr></thead><tbody>";
         days.slice().reverse().forEach(function (d) {
           var r = reports[d];
           html += "<tr><td>" + fmtDateShort(d) + "</td>" +
             "<td>" + fmt(r.cash) + "</td><td>" + fmt(r.qris) + "</td>" +
             '<td style="color:var(--red)">' + fmt(totExp(r)) + "</td>" +
             "<td>" + fmt(totSave(r)) + "</td>" +
+            "<td>" + fmt(totHpp(r)) + "</td>" +
             '<td style="font-weight:700;color:' + (sisaCash(r) < 0 ? "var(--red)" : "var(--accent)") + '">' + fmt(sisaCash(r)) + "</td>" +
             '<td style="font-weight:500">' + fmt(totalHari(r)) + "</td>" +
             '<td class="act"><button type="button" class="link-btn under" data-open="' + d + '">Buka</button>' +
@@ -1390,7 +1426,7 @@
             '<button type="button" class="link-btn danger" data-del="' + d + '">Hapus</button></td></tr>';
         });
         html += '<tr class="total-row"><td>Total ' + label + "</td><td>" + fmt(T.cash) + "</td><td>" + fmt(T.qris) + "</td>" +
-          '<td style="color:var(--red)">' + fmt(T.keluar) + "</td><td>" + fmt(T.simpen) + "</td>" +
+          '<td style="color:var(--red)">' + fmt(T.keluar) + "</td><td>" + fmt(T.simpen) + "</td><td>" + fmt(T.hpp) + "</td>" +
           '<td style="color:var(--accent)">' + fmt(T.sisa) + "</td><td>" + fmt(T.hari) + "</td><td></td></tr>";
         html += "</tbody></table>";
         $("#tblWrap").innerHTML = html;
@@ -1407,7 +1443,8 @@
             "<div><dt>Cash</dt><dd>" + fmt(r.cash) + "</dd></div>" +
             "<div><dt>QRIS</dt><dd>" + fmt(r.qris) + "</dd></div>" +
             '<div><dt>Pengeluaran</dt><dd style="color:var(--red)">' + fmt(totExp(r)) + "</dd></div>" +
-            "<div><dt>Nyimpen</dt><dd>" + fmt(totSave(r)) + "</dd></div></dl>";
+            "<div><dt>Nyimpen</dt><dd>" + fmt(totSave(r)) + "</dd></div>" +
+            "<div><dt>Nyimpen HPP</dt><dd>" + fmt(totHpp(r)) + "</dd></div></dl>";
           var exps = (r.expenses || []).filter(function (e) { return e.description || e.amount; });
           if (exps.length) {
             cards += '<ul class="exp-lines">';
@@ -1421,6 +1458,13 @@
               " · susu " + fmt(r.savingsMilk) + " · Le Minerale " + fmt(r.savingsWater) + " · kukis " + fmt(r.savingsCookies);
             (r.savingsExtra || []).forEach(function (e) { if (e.label || e.amount) saveLine += " · " + esc(e.label || "Nyimpen") + " " + fmt(e.amount); });
             cards += '<p class="dim" style="font-size:.78rem;margin:8px 0 0">' + saveLine + "</p>";
+          }
+          if (totHpp(r) > 0) {
+            var hppLine = "Nyimpen HPP:";
+            ["minuman", "cemilan"].forEach(function (g) {
+              ((r.hpp && r.hpp[g]) || []).forEach(function (e) { var t = hppAmt(e); if (e.label || t) hppLine += " · " + esc(e.label || "HPP") + (Number(e.qty) ? " ×" + e.qty : "") + " " + fmt(t); });
+            });
+            cards += '<p class="dim" style="font-size:.78rem;margin:8px 0 0">' + hppLine + "</p>";
           }
           if (r.note) cards += '<p class="dim" style="font-size:.78rem;font-style:italic;margin:8px 0 0">“' + esc(r.note) + "”</p>";
           cards += '<div class="card-actions"><button type="button" class="link-btn under" data-dlrep="' + d + '" style="float:left">Download Gambar</button><button type="button" class="link-btn danger" data-del="' + d + '">Hapus laporan</button></div></article>';
@@ -1694,6 +1738,106 @@
         row.appendChild(i1); row.appendChild(wrap); row.appendChild(del);
         return row;
       }
+      function hppLineTotal(hpp, qty) { return (Number(hpp) || 0) * (Number(qty) || 0); }
+      function hppAmt(e) { var a = Number(e.amount) || 0; if (a) return a; return hppLineTotal(e.hpp, e.qty); }
+      function hppRow(label, hpp, qty, fixed) {
+        var row = document.createElement("div");
+        row.className = "exp-row hpp-row";
+        if (fixed) {
+          var lab = document.createElement("span");
+          lab.className = "hpp-fixed";
+          lab.textContent = label;
+          row.appendChild(lab);
+        } else {
+          var i1 = document.createElement("input");
+          i1.type = "text"; i1.placeholder = "Nama item HPP"; i1.value = label || ""; i1.className = "note-in exp-note hpp-note";
+          i1.setAttribute("aria-label", "Nama item HPP tambahan");
+          i1.addEventListener("input", recalcIsi);
+          row.appendChild(i1);
+        }
+        var wrap = document.createElement("div");
+        wrap.className = "rp-wrap amt";
+        var rp = document.createElement("span"); rp.className = "rp"; rp.textContent = "Rp";
+        var i2 = document.createElement("input");
+        i2.type = "text"; i2.setAttribute("inputmode", "numeric"); i2.setAttribute("autocomplete", "off");
+        i2.placeholder = "0"; i2.className = "exp-amt hpp-hpp"; i2.setAttribute("aria-label", "HPP per satuan");
+        if (hpp) i2.value = groupDigits(String(Math.round(Number(hpp) || 0)));
+        wrap.appendChild(rp); wrap.appendChild(i2);
+        i2.addEventListener("input", function () {
+          var d = digitsOf(i2); i2.value = d === "" ? "" : groupDigits(d);
+          recalcIsi();
+        });
+        row.appendChild(wrap);
+        var q = document.createElement("input");
+        q.type = "text"; q.setAttribute("inputmode", "numeric"); q.setAttribute("autocomplete", "off");
+        q.placeholder = "0"; q.className = "hpp-qty"; q.setAttribute("aria-label", "Jumlah terjual");
+        if (qty) q.value = String(Math.round(Number(qty) || 0));
+        q.addEventListener("input", function () {
+          q.value = digitsOf(q);
+          recalcIsi();
+        });
+        row.appendChild(q);
+        var tot = document.createElement("span");
+        tot.className = "hpp-total";
+        tot.textContent = fmt(hppLineTotal(hpp, qty));
+        row.appendChild(tot);
+        if (!fixed) {
+          var del = document.createElement("button");
+          del.type = "button"; del.className = "del"; del.textContent = "×"; del.setAttribute("aria-label", "Hapus baris HPP");
+          del.addEventListener("click", function () {
+            var customs = row.parentElement.querySelectorAll(".hpp-row .hpp-note");
+            if (customs.length <= 1) { i1.value = ""; i2.value = ""; q.value = ""; }
+            else row.remove();
+            recalcIsi();
+          });
+          row.appendChild(del);
+        }
+        return row;
+      }
+      function readHppGroup(id) {
+        var out = [];
+        $$("#" + id + " .hpp-row").forEach(function (row) {
+          var noteEl = row.querySelector(".hpp-note");
+          var label = noteEl ? noteEl.value.trim() : (row.querySelector(".hpp-fixed") || { textContent: "" }).textContent.trim();
+          var hpp = amtOf(row.querySelector(".hpp-hpp"));
+          var qEl = row.querySelector(".hpp-qty");
+          var qty = qEl ? (parseInt(digitsOf(qEl), 10) || 0) : 0;
+          if (label || hpp || qty) out.push({ label: label, hpp: hpp, qty: qty });
+        });
+        return out;
+      }
+      function lastHppRates() {
+        var out = { minuman: {}, cemilan: {} };
+        var dates = Object.keys(reports).sort();
+        for (var i = dates.length - 1; i >= 0; i--) {
+          var rr = reports[dates[i]];
+          if (!rr || !rr.hpp) continue;
+          var found = false;
+          ["minuman", "cemilan"].forEach(function (g) {
+            ((rr.hpp && rr.hpp[g]) || []).forEach(function (e) {
+              var hv = Number(e.hpp) || Number(e.amount) || 0;
+              if (e.label && hv > 0) { out[g][e.label] = hv; found = true; }
+            });
+          });
+          if (found) return out;
+        }
+        return out;
+      }
+      function fillHppGroup(id, fixedList, saved, carry) {
+        var list = $("#" + id);
+        list.innerHTML = "";
+        var byLabel = {};
+        (saved || []).forEach(function (e) { if (e.label) byLabel[e.label] = e; });
+        fixedList.forEach(function (label) {
+          var e = byLabel[label];
+          var hv = e ? (e.hpp != null ? e.hpp : e.amount) : (carry ? (carry[label] || "") : "");
+          var qv = e ? (e.qty || "") : "";
+          list.appendChild(hppRow(label, hv, qv, true));
+        });
+        (saved || []).forEach(function (e) {
+          if (fixedList.indexOf(e.label) === -1 && (e.label || e.hpp || e.qty || e.amount)) list.appendChild(hppRow(e.label, e.hpp != null ? e.hpp : e.amount, e.qty || "", false));
+        });
+      }
       function readIsiForm() {
         var expenses = [];
         $$("#expList .exp-row").forEach(function (row) {
@@ -1707,12 +1851,19 @@
           var amt = amtOf(row.querySelector(".save-amt"));
           if (label || amt) savingsExtra.push({ label: label, amount: amt });
         });
-        var r = { cash: amtOf($("#fCash")), qris: amtOf($("#fQris")), expenses: expenses, savingsExtra: savingsExtra, note: $("#fNote").value.trim() };
+        var r = { cash: amtOf($("#fCash")), qris: amtOf($("#fQris")), expenses: expenses, savingsExtra: savingsExtra, hpp: { minuman: readHppGroup("hppMinuman"), cemilan: readHppGroup("hppCemilan") }, note: $("#fNote").value.trim() };
         SAVE_CATS.forEach(function (c) { r[c.key] = amtOf(document.getElementById(c.el)); });
         return r;
       }
       function recalcIsi() {
         var r = readIsiForm();
+        $$(".hpp-row").forEach(function (row) {
+          var h = amtOf(row.querySelector(".hpp-hpp"));
+          var qEl = row.querySelector(".hpp-qty");
+          var q = qEl ? (parseInt(digitsOf(qEl), 10) || 0) : 0;
+          var t = row.querySelector(".hpp-total");
+          if (t) t.textContent = fmt(h * q);
+        });
         var sisa = sisaCash(r);
         var hero = $("#heroSisa");
         hero.textContent = fmt(sisa);
@@ -1720,6 +1871,7 @@
         $("#srCash").textContent = fmt(r.cash);
         $("#srKeluar").textContent = fmt(-totExp(r));
         $("#srSimpen").textContent = fmt(-totSave(r));
+        $("#srHpp").textContent = fmt(-totHpp(r));
         var th = $("#srTotal");
         th.textContent = fmt(totalHari(r));
         th.style.color = totalHari(r) < 0 ? "var(--red)" : "var(--green)";
@@ -1727,6 +1879,9 @@
         $("#isiMasuk").textContent = fmt(pemasukan(r));
         $("#isiKeluar").textContent = fmt(totExp(r));
         $("#isiSimpen").textContent = fmt(totSave(r));
+        $("#isiHppMinuman").textContent = fmt(totHppGroup(r, "minuman"));
+        $("#isiHppCemilan").textContent = fmt(totHppGroup(r, "cemilan"));
+        $("#isiHpp").textContent = fmt(totHpp(r));
       }
       function fillIsiForm() {
         isiFormDate = selectedDate;
@@ -1741,6 +1896,9 @@
         var slist = $("#saveList"); slist.innerHTML = "";
         var sextra = r && r.savingsExtra && r.savingsExtra.length ? r.savingsExtra : [{ label: "", amount: "" }];
         sextra.forEach(function (e) { slist.appendChild(saveRow(e.label, e.amount)); });
+        var lastHpp = lastHppRates();
+        fillHppGroup("hppMinuman", HPP_MINUMAN, r && r.hpp ? r.hpp.minuman : null, lastHpp.minuman);
+        fillHppGroup("hppCemilan", HPP_CEMILAN, r && r.hpp ? r.hpp.cemilan : null, lastHpp.cemilan);
         $("#isiErr").classList.add("hidden");
         $("#isiOk").classList.add("hidden");
         recalcIsi();
@@ -1765,10 +1923,21 @@
         var rows = $$("#saveList .save-note");
         rows[rows.length - 1].focus();
       });
+      $("#btnAddHppMinuman").addEventListener("click", function () {
+        $("#hppMinuman").appendChild(hppRow("", "", false));
+        var rows = $$("#hppMinuman .hpp-note");
+        rows[rows.length - 1].focus();
+      });
+      $("#btnAddHppCemilan").addEventListener("click", function () {
+        $("#hppCemilan").appendChild(hppRow("", "", false));
+        var rows = $$("#hppCemilan .hpp-note");
+        rows[rows.length - 1].focus();
+      });
       $("#btnSimpan").addEventListener("click", function () {
         var r = readIsiForm();
         var bad = r.expenses.some(function (e) { return e.amount > 0 && !e.description; });
         var badSave = (r.savingsExtra || []).some(function (e) { return e.amount > 0 && !e.label; });
+        var badHpp = ["minuman", "cemilan"].some(function (g) { return (r.hpp[g] || []).some(function (e) { return (e.hpp > 0 || e.qty > 0) && !e.label; }); });
         var errEl = $("#isiErr"), okEl = $("#isiOk");
         errEl.classList.add("hidden"); okEl.classList.add("hidden");
         if (bad) {
@@ -1778,6 +1947,11 @@
         }
         if (badSave) {
           errEl.textContent = "Ada baris nyimpen tambahan yang ada nominalnya tapi namanya masih kosong.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (badHpp) {
+          errEl.textContent = "Ada baris nyimpen HPP yang ada nominalnya tapi namanya masih kosong.";
           errEl.classList.remove("hidden");
           return;
         }
@@ -2284,6 +2458,10 @@
           (r.savingsExtra || []).forEach(function (e) { if ((Number(e.amount) || 0) > 0 || e.label) rows.push({ label: e.label || "Nyimpen", amount: Number(e.amount) || 0 }); });
           secs.push({ title: "Nyimpen", head: "Kategori", color: IMG.dim, totalLabel: "Total Nyimpen", total: totSave(r), rows: rows });
         }
+        ["minuman", "cemilan"].forEach(function (g) {
+          var hrows = ((r.hpp && r.hpp[g]) || []).filter(function (e) { return hppAmt(e) > 0 || e.label; }).map(function (e) { var lab = e.label || "HPP"; if (Number(e.qty) && (Number(e.hpp) || 0) > 0) lab += " (" + fmt(e.hpp) + " × " + e.qty + ")"; return { label: lab, amount: hppAmt(e) }; });
+          if (hrows.length) secs.push({ title: "Nyimpen HPP · " + (g === "minuman" ? "Minuman" : "Cemilan"), head: "Item", color: IMG.dim, totalLabel: "Total HPP " + (g === "minuman" ? "Minuman" : "Cemilan"), total: totHppGroup(r, g), rows: hrows });
+        });
         return secs;
       }
       function downloadReportDay(d) {
@@ -2295,6 +2473,7 @@
           { label: "Total Pemasukan", value: fmt(pemasukan(r)), bold: true },
           { label: "Pengeluaran", value: fmt(totExp(r)), color: IMG.red },
           { label: "Uang Nyimpen", value: fmt(totSave(r)) },
+          { label: "Nyimpen HPP", value: fmt(totHpp(r)) },
           { label: "Sisa Uang Cash", value: fmt(sisaCash(r)), color: IMG.amber, bold: true, big: true },
           { label: "Total Hari Ini (termasuk QRIS)", value: fmt(totalHari(r)), bold: true }
         ];
@@ -2358,7 +2537,7 @@
           ctx.fillText(fitText(ctx, "Catatan: " + r.note, width - 64), boxL, dy + 14);
         }
         ctx.fillStyle = IMG.dim; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "left";
-        ctx.fillText("Sisa cash = uang cash \u2212 pengeluaran \u2212 uang nyimpen (QRIS tidak mengurangi cash di laci).", 32, height - 16);
+        ctx.fillText("Sisa cash = uang cash \u2212 pengeluaran \u2212 uang nyimpen \u2212 nyimpen HPP (QRIS tidak mengurangi cash di laci).", 32, height - 16);
         downloadCanvas(made.canvas, "laporan-" + d + ".png");
         toast("Gambar laporan " + fmtDateShort(d) + " diunduh.");
       }
@@ -2423,6 +2602,8 @@
       $("#kTanggal").value = selectedDate;
       $("#expList").appendChild(expRow("", ""));
       $("#saveList").appendChild(saveRow("", ""));
+      HPP_MINUMAN.forEach(function (l) { $("#hppMinuman").appendChild(hppRow(l, "", "", true)); });
+      HPP_CEMILAN.forEach(function (l) { $("#hppCemilan").appendChild(hppRow(l, "", "", true)); });
       initFirebase();
     </script>
   </body>
